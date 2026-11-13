@@ -1,0 +1,53 @@
+<?php
+
+namespace App\Mcp\Servers;
+
+use App\Mcp\Tools\AddCards;
+use App\Mcp\Tools\CreateDeck;
+use App\Mcp\Tools\DeckStats;
+use App\Mcp\Tools\DeleteCard;
+use App\Mcp\Tools\GenerateSection;
+use App\Mcp\Tools\GetCard;
+use App\Mcp\Tools\GetDueCards;
+use App\Mcp\Tools\ImportCsv;
+use App\Mcp\Tools\ListDecks;
+use App\Mcp\Tools\SearchCards;
+use App\Mcp\Tools\SubmitReview;
+use App\Mcp\Tools\UpdateCard;
+use Laravel\Mcp\Server;
+use Laravel\Mcp\Server\Attributes\Instructions;
+use Laravel\Mcp\Server\Attributes\Name;
+use Laravel\Mcp\Server\Attributes\Version;
+
+#[Name('Language Learner')]
+#[Version('1.0.0')]
+#[Instructions(<<<'TEXT'
+Language Learner is the user's personal, language-agnostic vocabulary flashcard app (Anki-style) with FSRS spaced-repetition scheduling.
+Data model: decks (one target language each) contain cards (word, optional romanized/reading, translation, optional part of speech). Cards can have AI-generated extra sections (conjugations, plurals, example sentences, ...).
+
+Typical flows:
+- Orient: list-decks shows every deck with card counts and what is due now.
+- Add vocabulary: add-cards for a handful of words (duplicates are skipped), or import-csv for bulk lists (columns: word,romanized,translation,part_of_speech). create-deck first if no suitable deck exists.
+- Study session: get-due-cards, show the user one card's word (hide the translation), let them answer, judge it, then submit-review with again/hard/good/easy. Repeat; fetch more due cards when you run out.
+- Look up / fix: search-cards to find cards, get-card for full detail, update-card to correct, delete-card to remove (permanent; confirm with the user first).
+- Enrich: get-card lists available_section_types; generate-section creates one (calls an AI model, may take a few seconds).
+- Progress: deck-stats.
+All IDs are integers. Never invent IDs; look them up first.
+TEXT)]
+class LanguageLearnerServer extends Server
+{
+    protected array $tools = [
+        ListDecks::class,
+        CreateDeck::class,
+        SearchCards::class,
+        AddCards::class,
+        UpdateCard::class,
+        DeleteCard::class,
+        ImportCsv::class,
+        GetDueCards::class,
+        SubmitReview::class,
+        GenerateSection::class,
+        GetCard::class,
+        DeckStats::class,
+    ];
+}
