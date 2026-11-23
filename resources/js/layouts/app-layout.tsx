@@ -1,5 +1,7 @@
 import { Link, usePage } from '@inertiajs/react';
 import { Layers } from 'lucide-react';
+import { useCurrentUrl } from '@/hooks/use-current-url';
+import { cn } from '@/lib/utils';
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -22,22 +24,42 @@ export default function AppLayout({
 }) {
     const { auth, name } = usePage().props;
     const getInitials = useInitials();
+    const { isCurrentOrParentUrl } = useCurrentUrl();
 
     return (
         <div className="min-h-screen">
             <header className="border-b-[3px] border-ink bg-card">
                 <div className="mx-auto flex h-16 max-w-5xl items-center justify-between px-4">
-                    <Link
-                        href="/decks"
-                        className="flex items-center gap-2 rounded-xl"
-                    >
-                        <span className="flex size-10 -rotate-6 items-center justify-center rounded-xl border-2 border-ink bg-sunny text-ink shadow-pop-sm">
-                            <Layers className="size-5" strokeWidth={2.5} />
-                        </span>
-                        <span className="font-display text-xl font-extrabold">
-                            {name}
-                        </span>
-                    </Link>
+                    <div className="flex items-center gap-6">
+                        <Link
+                            href="/decks"
+                            className="flex items-center gap-2 rounded-xl"
+                        >
+                            <span className="flex size-10 -rotate-6 items-center justify-center rounded-xl border-2 border-ink bg-sunny text-ink shadow-pop-sm">
+                                <Layers className="size-5" strokeWidth={2.5} />
+                            </span>
+                            <span className="hidden font-display text-xl font-extrabold sm:inline">
+                                {name}
+                            </span>
+                        </Link>
+
+                        {auth.user && (
+                            <nav className="flex items-center gap-4 font-display text-lg font-extrabold">
+                                <NavLink
+                                    href="/decks"
+                                    current={isCurrentOrParentUrl('/decks')}
+                                >
+                                    Decks
+                                </NavLink>
+                                <NavLink
+                                    href="/letters"
+                                    current={isCurrentOrParentUrl('/letters')}
+                                >
+                                    Letters
+                                </NavLink>
+                            </nav>
+                        )}
+                    </div>
 
                     {auth.user && (
                         <DropdownMenu>
@@ -59,5 +81,27 @@ export default function AppLayout({
                 {children}
             </main>
         </div>
+    );
+}
+
+function NavLink({
+    href,
+    current,
+    children,
+}: {
+    href: string;
+    current: boolean;
+    children: React.ReactNode;
+}) {
+    return (
+        <Link
+            href={href}
+            className={cn(
+                'rounded-xl px-1 py-0.5 decoration-sunny decoration-4 underline-offset-4',
+                current && 'underline',
+            )}
+        >
+            {children}
+        </Link>
     );
 }

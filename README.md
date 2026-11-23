@@ -6,7 +6,8 @@ A personal, single-user Anki-style flashcard app. It works for any language. The
 - CSV import with a preview that flags errors and duplicates before anything is saved
 - Spaced-repetition review using **FSRS-6** (ported from py-fsrs). Again / Hard / Good / Easy, learning steps, a daily new-card limit per deck, and the next interval shown on each button
 - AI-generated card sections from the Claude API: conjugation tables, plurals, roots, example sentences and more, chosen per language
-- An MCP server with OAuth, so a chatbot can manage decks and run reviews remotely
+- An Arabic letter quiz: letter names and sounds, the four positional forms, non-connecting letters, harakat (including sukun, shadda and tanween), and short vowelled words, all spaced with the same FSRS-6 scheduler
+- An MCP server with OAuth, so a chatbot can manage decks, run vocabulary reviews, and run letter quizzes remotely
 
 Stack: Laravel 13, SQLite, Inertia 3 + React 19 + TypeScript + Tailwind 4, Fortify for login, Passport and `laravel/mcp` for the MCP server.
 
@@ -65,6 +66,14 @@ word,romanized,translation,part_of_speech
 
 **Study** on a deck shows due learning cards first, then due reviews, then new cards up to the deck's daily new-card limit. Keys: <kbd>Space</kbd> shows the answer, and <kbd>1</kbd>–<kbd>4</kbd> rate it Again / Hard / Good / Easy. Scheduling is FSRS-6 with default parameters, 90% desired retention, learning steps of 1m and 10m, and a 10m relearning step.
 
+## Letter quiz
+
+Open **Letters** in the top bar. The alphabet grid shows each letter's four forms (isolated, initial, medial, final). Non-connecting letters (ا د ذ ر ز و) have no distinct initial or medial form.
+
+**Mixed**, **Letters**, **Forms**, **Marks** and **Words** start a quiz. You pick a multiple-choice answer (keys A–D), then rate it Again / Hard / Good / Easy (keys 1–4), the same FSRS ratings as vocabulary review. A new-item budget of 8 applies per language per day. Forms unlock after you have reviewed the letter; short words unlock after you have reviewed their letters and the basic vowel marks.
+
+Letter data is static (no seeder). After pulling this change, run `php artisan migrate` so the `script_reviews` tables exist.
+
 ## AI sections
 
 On a card's page, pick one or more sections and click **Generate**. Each result is saved, so it is generated once; **Regenerate** replaces it. Which sections you can pick depends on the deck's language and the card's part of speech (`app/Services/Generation/LanguageRegistry.php`):
@@ -93,20 +102,23 @@ Once you know the bot's callback domain, set `MCP_REDIRECT_DOMAINS` so no other 
 
 ### MCP tools
 
-| Tool               | What it does                                                                     |
-| ------------------ | -------------------------------------------------------------------------------- |
-| `list-decks`       | Your decks, with card counts and what is due now                                 |
-| `create-deck`      | Create a deck (name, language, optional description and new cards per day)       |
-| `search-cards`     | List or search cards in a deck                                                   |
-| `add-cards`        | Add one or more cards; duplicate words are skipped and reported                  |
-| `update-card`      | Change a card's word, romanization, translation or part of speech                |
-| `delete-card`      | Delete a card                                                                    |
-| `import-csv`       | Import CSV text into a deck; returns counts and the rows with errors             |
-| `get-due-cards`    | Cards due now, with the next interval for each rating                            |
-| `submit-review`    | Rate a card again / hard / good / easy (or 1–4)                                  |
-| `generate-section` | Generate an AI section for a card                                                |
-| `get-card`         | A card with its scheduling state, generated sections and available section types |
-| `deck-stats`       | Totals, counts by state, due counts and recent review activity                   |
+| Tool                   | What it does                                                                     |
+| ---------------------- | -------------------------------------------------------------------------------- |
+| `list-decks`           | Your decks, with card counts and what is due now                                 |
+| `create-deck`          | Create a deck (name, language, optional description and new cards per day)       |
+| `search-cards`         | List or search cards in a deck                                                   |
+| `add-cards`            | Add one or more cards; duplicate words are skipped and reported                  |
+| `update-card`          | Change a card's word, romanization, translation or part of speech                |
+| `delete-card`          | Delete a card                                                                    |
+| `import-csv`           | Import CSV text into a deck; returns counts and the rows with errors             |
+| `get-due-cards`        | Cards due now, with the next interval for each rating                            |
+| `submit-review`        | Rate a card again / hard / good / easy (or 1–4)                                  |
+| `generate-section`     | Generate an AI section for a card                                                |
+| `get-card`             | A card with its scheduling state, generated sections and available section types |
+| `deck-stats`           | Totals, counts by state, due counts and recent review activity                   |
+| `list-script`          | Alphabet, marks and practice words for a language, plus FSRS progress            |
+| `get-due-letters`      | Letter-quiz items due now (modes: mixed, letters, forms, marks, words)           |
+| `submit-letter-review` | Rate a letter-quiz item again / hard / good / easy (or 1-4)                      |
 
 ## Checks
 

@@ -9,13 +9,15 @@ export function TargetText({
     children,
     className,
     as: Tag = 'span',
+    lang,
 }: {
     children: React.ReactNode;
     className?: string;
     as?: 'span' | 'p' | 'div' | 'h1' | 'h2' | 'td';
+    lang?: string;
 }) {
     return (
-        <Tag dir="auto" className={cn('target-text', className)}>
+        <Tag dir="auto" lang={lang} className={cn('target-text', className)}>
             {children}
         </Tag>
     );

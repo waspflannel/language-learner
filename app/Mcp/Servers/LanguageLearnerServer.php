@@ -9,9 +9,12 @@ use App\Mcp\Tools\DeleteCard;
 use App\Mcp\Tools\GenerateSection;
 use App\Mcp\Tools\GetCard;
 use App\Mcp\Tools\GetDueCards;
+use App\Mcp\Tools\GetDueLetters;
 use App\Mcp\Tools\ImportCsv;
 use App\Mcp\Tools\ListDecks;
+use App\Mcp\Tools\ListScript;
 use App\Mcp\Tools\SearchCards;
+use App\Mcp\Tools\SubmitLetterReview;
 use App\Mcp\Tools\SubmitReview;
 use App\Mcp\Tools\UpdateCard;
 use Laravel\Mcp\Server;
@@ -32,6 +35,7 @@ Typical flows:
 - Look up / fix: search-cards to find cards, get-card for full detail, update-card to correct, delete-card to remove (permanent; confirm with the user first).
 - Enrich: get-card lists available_section_types; generate-section creates one (calls an AI model, may take a few seconds).
 - Progress: deck-stats.
+- Letter quiz (Arabic first): list-script shows the alphabet, marks, and short words with the user's FSRS progress. get-due-letters returns due items (modes: mixed, letters, forms, marks, words) with a multiple-choice prompt and rating intervals. Hide correct_key and reveal until the user answers, then submit-letter-review (again/hard/good/easy). New items may have a null id; pass language plus item_key in that case.
 All IDs are integers. Never invent IDs; look them up first.
 TEXT)]
 class LanguageLearnerServer extends Server
@@ -49,5 +53,8 @@ class LanguageLearnerServer extends Server
         GenerateSection::class,
         GetCard::class,
         DeckStats::class,
+        ListScript::class,
+        GetDueLetters::class,
+        SubmitLetterReview::class,
     ];
 }

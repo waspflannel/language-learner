@@ -19,6 +19,9 @@ export default defineConfig({
                 bunny('Baloo Bhaijaan 2', {
                     weights: [400, 600, 800],
                 }),
+                bunny('Noto Naskh Arabic', {
+                    weights: [400, 700],
+                }),
             ],
         }),
         inertia(),

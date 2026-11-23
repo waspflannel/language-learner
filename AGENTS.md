@@ -10,13 +10,14 @@ small, single-user Anki-style flashcard app for Jaden. Keep it small.
 
 ## Where things live
 
-| Area               | Files                                                                                                            |
-| ------------------ | ---------------------------------------------------------------------------------------------------------------- |
-| Decks + cards CRUD | `routes/decks.php`, `DeckController`, `CardController`, `resources/js/pages/decks/*`, `pages/cards/form.tsx`     |
-| CSV import         | `routes/import.php`, `App\Services\CsvImporter`, `CsvImportController`, `pages/decks/import.tsx`                 |
-| Review (FSRS)      | `routes/review.php`, `App\Services\Review\*`, `ReviewController`, `pages/review/show.tsx`                        |
-| AI sections        | `routes/generation.php`, `App\Services\Generation\*`, `pages/cards/show.tsx`, `components/generated-section.tsx` |
-| MCP server         | `routes/ai.php`, `App\Mcp\Servers\LanguageLearnerServer`, `App\Mcp\Tools\*`                                      |
+| Area               | Files                                                                                                               |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------- |
+| Decks + cards CRUD | `routes/decks.php`, `DeckController`, `CardController`, `resources/js/pages/decks/*`, `pages/cards/form.tsx`        |
+| CSV import         | `routes/import.php`, `App\Services\CsvImporter`, `CsvImportController`, `pages/decks/import.tsx`                    |
+| Review (FSRS)      | `routes/review.php`, `App\Services\Review\*`, `ReviewController`, `pages/review/show.tsx`                           |
+| AI sections        | `routes/generation.php`, `App\Services\Generation\*`, `pages/cards/show.tsx`, `components/generated-section.tsx`    |
+| Letter quiz        | `routes/letters.php`, `App\Services\Script\*`, `App\Services\Review\Script*`, `LetterController`, `pages/letters/*` |
+| MCP server         | `routes/ai.php`, `App\Mcp\Servers\LanguageLearnerServer`, `App\Mcp\Tools\*`                                         |
 
 Web UI and MCP tools share the same services. Business rules go in the service, never duplicated in a controller or tool.
 
@@ -32,6 +33,8 @@ Web UI and MCP tools share the same services. Business rules go in the service, 
 8. **Secrets** stay in `.env`. Never log, print or commit API keys or OAuth keys.
 
 ## UI
+
+Before any UI change, read `DESIGN.md`.
 
 Friendly, cartoonish, chunky: the `sticker` utility (ink border + hard offset shadow), soft bright colours (`grape`, `sunny`, `mint`, `coral`, `sky`), big buttons, Baloo Bhaijaan 2 for headings and target-language text, Nunito for body. Sentence case, no all-caps labels. Mobile first.
 

@@ -57,4 +57,12 @@ class User extends Authenticatable implements OAuthenticatable, PasskeyUser
     {
         return $this->hasMany(Deck::class);
     }
+
+    /**
+     * @return HasMany<ScriptReview, $this>
+     */
+    public function scriptReviews(): HasMany
+    {
+        return $this->hasMany(ScriptReview::class);
+    }
 }

@@ -12,6 +12,7 @@
         'Nunito', 'Baloo Bhaijaan 2', ui-sans-serif, system-ui, sans-serif,
         'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji';
     --font-display: 'Baloo Bhaijaan 2', 'Nunito', ui-sans-serif, sans-serif;
+    --font-arabic: 'Noto Naskh Arabic', 'Baloo Bhaijaan 2', sans-serif;
 
     --color-ink: var(--ink);
     --color-grape: var(--grape);
@@ -170,4 +171,9 @@
 /* Target-language text (Arabic etc.): bigger, rounded display face. */
 @utility target-text {
     @apply font-display leading-snug;
+}
+
+/* Positional letter forms need a face that ships Arabic presentation glyphs. */
+@utility letter-form {
+    font-family: var(--font-arabic);
 }

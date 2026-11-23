@@ -172,6 +172,15 @@ class LanguageRegistry
     }
 
     /**
+     * Registry key for a deck's free-text language (e.g. "levantine-arabic"),
+     * or null when it does not match a listed language.
+     */
+    public function keyFor(string $deckLanguage): ?string
+    {
+        return $this->matchKey($deckLanguage);
+    }
+
+    /**
      * Match the deck's free-text language against each entry's aliases as whole
      * words, so "Arabic - Levantine" or "Levantine Arabic (Shami)" still match.
      * LANGUAGES order decides ties: Levantine is listed before MSA's bare "arabic".
@@ -180,17 +189,24 @@ class LanguageRegistry
      */
     private function languageFor(string $deckLanguage): array
     {
+        $key = $this->matchKey($deckLanguage);
+
+        return $key === null ? self::GENERIC : self::LANGUAGES[$key];
+    }
+
+    private function matchKey(string $deckLanguage): ?string
+    {
         $haystack = mb_strtolower($deckLanguage);
 
-        foreach (self::LANGUAGES as $language) {
+        foreach (self::LANGUAGES as $key => $language) {
             foreach ($language['aliases'] as $alias) {
                 if (preg_match('/(?<![\p{L}\p{N}])'.preg_quote($alias, '/').'(?![\p{L}\p{N}])/u', $haystack) === 1) {
-                    return $language;
+                    return $key;
                 }
             }
         }
 
-        return self::GENERIC;
+        return null;
     }
 
     /**
