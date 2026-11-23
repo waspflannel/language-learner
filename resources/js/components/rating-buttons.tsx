@@ -8,7 +8,7 @@ const RATINGS: { rating: Rating; label: string; color: string }[] = [
     { rating: 4, label: 'Easy', color: 'bg-sky' },
 ];
 
-/** The four chunky FSRS answer buttons, each with its next-interval preview. Keys 1-4 are wired by the page. */
+/** The four chunky answer buttons, each with its next-interval preview. Keys 1-4 are wired by the page. */
 export function RatingButtons({
     intervals,
     disabled,

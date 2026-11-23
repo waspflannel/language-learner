@@ -169,8 +169,8 @@ class ScriptStudyQueue
 
             $existing = $reviews->get($item['key']);
             if ($existing === null) {
-                $upcoming->push(new ScriptReview([
-                    'user_id' => $user->id,
+                // make() sets user_id (not mass-assignable) so the unsaved item still knows its owner.
+                $upcoming->push($user->scriptReviews()->make([
                     'language_key' => $languageKey,
                     'item_key' => $item['key'],
                 ]));
