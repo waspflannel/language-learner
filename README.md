@@ -7,7 +7,8 @@ A personal, single-user Anki-style flashcard app. It works for any language. The
 - Spaced-repetition review scheduled by an **RWKV memory model** (the anki-rwkv "Small" model) running in a small local Python service. Again / Hard / Good / Easy, short learning steps, a daily new-card limit per deck, and the next interval shown on each button
 - AI-generated card sections from the Claude API: conjugation tables, plurals, roots, example sentences and more, chosen per language
 - An Arabic letter quiz: letter names and sounds, the four positional forms, non-connecting letters, harakat (including sukun, shadda and tanween), and short vowelled words, all scheduled by the same RWKV model, in one review history with your words
-- An MCP server with OAuth, so a chatbot can manage decks, run vocabulary reviews, and run letter quizzes remotely
+- A reading section: paste or write a passage, or have Claude write a short graded one built on the words in your decks. Tap any word for its romanization and meaning and add it as a card in one step, toggle romanization and translation, and mark passages read
+- An MCP server with OAuth, so a chatbot can manage decks, run vocabulary reviews, run letter quizzes, and hand you passages to read remotely
 
 Stack: Laravel 13, SQLite, Inertia 3 + React 19 + TypeScript + Tailwind 4, Fortify for login, Passport and `laravel/mcp` for the MCP server.
 
@@ -78,6 +79,18 @@ Open **Letters** in the top bar. The alphabet grid shows each letter's four form
 
 Letter data is static (no seeder). After pulling this change, run `php artisan migrate` so the `script_reviews` tables exist.
 
+## Reading
+
+Open **Reading** in the top bar.
+
+- **Write** pastes or types a passage (any language, up to 8000 characters). Tick **Gloss with AI** to have Claude romanize and translate every word in one call; untick it and only words that are already cards show a meaning. You can gloss later from the reader.
+- **Generate** asks Claude for a short passage (60–120 words) on a topic, at beginner or intermediate level. It uses mostly words from your decks in that language, adds 5 to 8 new ones (highlighted), and comes back already glossed. Pick a deck to build on that deck first.
+- In the reader, tap a word to see its romanization and meaning. Words that are already cards are underlined in mint. **Add to a deck** files the word as a card in a deck of the same language (a word already in that deck is skipped). **Romanization** shows each word's reading under it; **Translation** shows the whole passage in English. **Mark as read** when you finish.
+
+Matching words to cards ignores vowel marks and tatweel, but it is an exact match otherwise: a word with a prefix like ال or و does not match the bare card. Text only, no audio.
+
+After pulling this change, run `php artisan migrate` so the `passages` table exists. Generate and gloss need `ANTHROPIC_API_KEY`.
+
 ## AI sections
 
 On a card's page, pick one or more sections and click **Generate**. Each result is saved, so it is generated once; **Regenerate** replaces it. Which sections you can pick depends on the deck's language and the card's part of speech (`app/Services/Generation/LanguageRegistry.php`):
@@ -123,6 +136,13 @@ Once you know the bot's callback domain, set `MCP_REDIRECT_DOMAINS` so no other 
 | `list-script`          | Alphabet, marks and practice words for a language, plus your progress            |
 | `get-due-letters`      | Letter-quiz items due now (modes: mixed, letters, forms, marks, words)           |
 | `submit-letter-review` | Rate a letter-quiz item again / hard / good / easy (or 1-4)                      |
+| `list-passages`        | Your reading passages, with read state and how many words are not cards yet      |
+| `create-passage`       | Save a passage someone wrote; `gloss: true` romanizes and translates each word   |
+| `generate-passage`     | Have the AI write a graded passage built on your cards, already glossed          |
+| `get-passage`          | A passage in full: body, romanization, translation, and its word tokens          |
+| `gloss-passage`        | Romanize and translate every word of a saved passage                             |
+| `add-passage-word`     | Add a word from a passage as a card (by token index or text); skips duplicates   |
+| `mark-passage-read`    | Mark a passage read                                                              |
 
 ## RWKV scheduler
 

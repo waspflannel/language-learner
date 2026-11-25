@@ -17,6 +17,7 @@ small, single-user Anki-style flashcard app for Jaden. Keep it small.
 | Review (RWKV)      | `routes/review.php`, `App\Services\Review\*`, `ReviewController`, `pages/review/show.tsx`, `rwkv-sidecar/`          |
 | AI sections        | `routes/generation.php`, `App\Services\Generation\*`, `pages/cards/show.tsx`, `components/generated-section.tsx`    |
 | Letter quiz        | `routes/letters.php`, `App\Services\Script\*`, `App\Services\Review\Script*`, `LetterController`, `pages/letters/*` |
+| Reading            | `routes/reading.php`, `App\Services\Reading\*`, `PassageGenerator`, `Passage*Controller`, `pages/reading/*`         |
 | MCP server         | `routes/ai.php`, `App\Mcp\Servers\LanguageLearnerServer`, `App\Mcp\Tools\*`                                         |
 
 Web UI and MCP tools share the same services. Business rules go in the service, never duplicated in a controller or tool.
@@ -25,7 +26,7 @@ Web UI and MCP tools share the same services. Business rules go in the service, 
 
 1. **Readable flow.** A method reads top to bottom like the steps it performs. Early returns over nested `if`s.
 2. **Meaningful helpers.** Extract a private method when it names a step (`isHeaderRow`, `remainingNewBudget`), not to shave lines. One helper with one caller is fine if the name explains something.
-3. **Explicit ownership.** Every deck/card lookup is scoped to the signed-in user (`$user->decks()`, or card → deck → `user_id`). Missing or foreign records are a 404 (web) or a clear error (MCP). Each file has one owner area (table above); don't reach across areas except through a service's public methods.
+3. **Explicit ownership.** Every deck/card/passage lookup is scoped to the signed-in user (`$user->decks()`, `$user->passages()`, or card → deck → `user_id`). Missing or foreign records are a 404 (web) or a clear error (MCP). Each file has one owner area (table above); don't reach across areas except through a service's public methods.
 4. **No speculative code.** No interfaces with one implementation, no config for values that never change, no scaffolding "for later".
 5. **Mark deliberate shortcuts** with a `ponytail:` comment naming the limit and the upgrade path.
 6. **Comments explain why**, not what.
