@@ -19,9 +19,12 @@ class ReviewController extends Controller
     {
         abort_unless($deck->user_id === $request->user()->id, 404);
 
+        // Catch up first, so items waiting on a fallback interval are rescheduled before we pick the next card.
+        $scheduling = $scheduler->catchUp($request->user());
         $card = $queue->nextCard($deck);
 
         return Inertia::render('review/show', [
+            'scheduling' => $scheduling,
             'deck' => $deck,
             'card' => $card,
             'counts' => $queue->counts($deck),
@@ -37,6 +40,7 @@ class ReviewController extends Controller
         $validated = $request->validate([
             'rating' => ['required', Rule::enum(Rating::class)],
             'reps' => ['required', 'integer'],
+            'duration_ms' => ['nullable', 'integer', 'min:0', 'max:3600000'],
         ]);
 
         // The card moved on since the page was rendered (double submit, stale tab): don't rate it twice.
@@ -45,7 +49,7 @@ class ReviewController extends Controller
             return to_route('review.show', $card->deck_id);
         }
 
-        $scheduler->review($card, Rating::from((int) $validated['rating']));
+        $scheduler->review($card, Rating::from((int) $validated['rating']), $validated['duration_ms'] ?? null);
 
         return to_route('review.show', $card->deck_id);
     }

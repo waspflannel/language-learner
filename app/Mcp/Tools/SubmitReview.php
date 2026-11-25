@@ -10,7 +10,7 @@ use Laravel\Mcp\Response;
 use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Tool;
 
-#[Description('Record a review of a card and reschedule it with FSRS. rating: "again" (forgot), "hard", "good", or "easy", or 1-4. Returns the card\'s new state and due date.')]
+#[Description('Record a review of a card and reschedule it with the RWKV scheduler. rating: "again" (forgot), "hard", "good", or "easy", or 1-4. Pass duration_ms (how long the user took to answer) when you know it. Returns the card\'s new state and due date; needs_reschedule true means the scheduler was offline and the card got a 1-day placeholder interval.')]
 class SubmitReview extends Tool
 {
     use InteractsWithOwnedRecords;
@@ -20,6 +20,7 @@ class SubmitReview extends Tool
         $data = $request->validate([
             'card_id' => ['required', 'integer'],
             'rating' => ['required'],
+            'duration_ms' => ['nullable', 'integer', 'min:0', 'max:3600000'],
         ]);
 
         $value = strtolower(trim((string) $data['rating']));
@@ -37,9 +38,11 @@ class SubmitReview extends Tool
             return Response::error("Card {$data['card_id']} not found.");
         }
 
-        $card = $scheduler->review($card, $rating);
+        $card = $scheduler->review($card, $rating, $data['duration_ms'] ?? null);
 
-        return Response::json(['rating' => strtolower($rating->name)] + $this->cardData($card));
+        return Response::json(['rating' => strtolower($rating->name)] + $this->cardData($card) + [
+            'needs_reschedule' => $card->needs_reschedule,
+        ]);
     }
 
     public function schema(JsonSchema $schema): array
@@ -47,6 +50,7 @@ class SubmitReview extends Tool
         return [
             'card_id' => $schema->integer()->description('Card ID.')->required(),
             'rating' => $schema->string()->description('again | hard | good | easy (or "1"-"4").')->required(),
+            'duration_ms' => $schema->integer()->description('Optional. Milliseconds from showing the card to the answer.'),
         ];
     }
 }

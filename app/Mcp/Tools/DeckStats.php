@@ -13,7 +13,7 @@ use Laravel\Mcp\Server\Tool;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 #[IsReadOnly]
-#[Description('Statistics for a deck: total cards, card counts by FSRS state, cards due now, and number of reviews today and in the last 7 days.')]
+#[Description('Statistics for a deck: total cards, card counts by scheduling state, cards due now, and number of reviews today and in the last 7 days.')]
 class DeckStats extends Tool
 {
     use InteractsWithOwnedRecords;

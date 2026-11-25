@@ -9,9 +9,12 @@ use App\Mcp\Tools\DeleteCard;
 use App\Mcp\Tools\GenerateSection;
 use App\Mcp\Tools\GetCard;
 use App\Mcp\Tools\GetDueCards;
+use App\Mcp\Tools\GetDueLetters;
 use App\Mcp\Tools\ImportCsv;
 use App\Mcp\Tools\ListDecks;
+use App\Mcp\Tools\ListScript;
 use App\Mcp\Tools\SearchCards;
+use App\Mcp\Tools\SubmitLetterReview;
 use App\Mcp\Tools\SubmitReview;
 use App\Mcp\Tools\UpdateCard;
 use Laravel\Mcp\Server;
@@ -22,16 +25,17 @@ use Laravel\Mcp\Server\Attributes\Version;
 #[Name('Language Learner')]
 #[Version('1.0.0')]
 #[Instructions(<<<'TEXT'
-Language Learner is the user's personal, language-agnostic vocabulary flashcard app (Anki-style) with FSRS spaced-repetition scheduling.
+Language Learner is the user's personal, language-agnostic vocabulary flashcard app (Anki-style) with spaced-repetition scheduling by an RWKV memory model (word cards and letter-quiz items share one review history).
 Data model: decks (one target language each) contain cards (word, optional romanized/reading, translation, optional part of speech). Cards can have AI-generated extra sections (conjugations, plurals, example sentences, ...).
 
 Typical flows:
 - Orient: list-decks shows every deck with card counts and what is due now.
 - Add vocabulary: add-cards for a handful of words (duplicates are skipped), or import-csv for bulk lists (columns: word,romanized,translation,part_of_speech). create-deck first if no suitable deck exists.
-- Study session: get-due-cards, show the user one card's word (hide the translation), let them answer, judge it, then submit-review with again/hard/good/easy. Repeat; fetch more due cards when you run out.
+- Study session: get-due-cards, show the user one card's word (hide the translation), let them answer, judge it, then submit-review with again/hard/good/easy (add duration_ms if you timed the answer). Repeat; fetch more due cards when you run out.
 - Look up / fix: search-cards to find cards, get-card for full detail, update-card to correct, delete-card to remove (permanent; confirm with the user first).
 - Enrich: get-card lists available_section_types; generate-section creates one (calls an AI model, may take a few seconds).
 - Progress: deck-stats.
+- Letter quiz (Arabic first): list-script shows the alphabet, marks, and short words with the user's progress. get-due-letters returns due items (modes: mixed, letters, forms, marks, words) with a multiple-choice prompt and rating intervals. Hide correct_key and reveal until the user answers, then submit-letter-review (again/hard/good/easy). New items may have a null id; pass language plus item_key in that case.
 All IDs are integers. Never invent IDs; look them up first.
 TEXT)]
 class LanguageLearnerServer extends Server
@@ -49,5 +53,8 @@ class LanguageLearnerServer extends Server
         GenerateSection::class,
         GetCard::class,
         DeckStats::class,
+        ListScript::class,
+        GetDueLetters::class,
+        SubmitLetterReview::class,
     ];
 }

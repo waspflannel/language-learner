@@ -12,7 +12,7 @@ use Laravel\Mcp\Server\Tool;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 #[IsReadOnly]
-#[Description('Get one card in full: fields, FSRS scheduling state, next intervals per rating, any generated AI sections (rendered text), and the section types that can be generated for it.')]
+#[Description('Get one card in full: fields, RWKV scheduling state, next intervals per rating, any generated AI sections (rendered text), and the section types that can be generated for it.')]
 class GetCard extends Tool
 {
     use InteractsWithOwnedRecords;
@@ -29,8 +29,7 @@ class GetCard extends Tool
 
         return Response::json($this->cardData($card) + [
             'deck' => ['id' => $card->deck->id, 'name' => $card->deck->name, 'language' => $card->deck->language],
-            'stability' => $card->stability,
-            'difficulty' => $card->difficulty,
+            'needs_reschedule' => $card->needs_reschedule,
             'last_reviewed_at' => $card->last_reviewed_at?->toIso8601String(),
             'intervals' => $scheduler->previewIntervals($card),
             'sections' => $card->sections()->get()->mapWithKeys(fn ($s) => [$s->type => $s->rendered])->all(),

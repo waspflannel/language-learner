@@ -28,6 +28,7 @@ use Laravel\Passport\HasApiTokens;
  * @property string|null $remember_token
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
+ * @property float $desired_retention
  */
 #[Fillable(['name', 'email', 'password'])]
 #[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
@@ -47,6 +48,7 @@ class User extends Authenticatable implements OAuthenticatable, PasskeyUser
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'two_factor_confirmed_at' => 'datetime',
+            'desired_retention' => 'float',
         ];
     }
 
@@ -56,5 +58,13 @@ class User extends Authenticatable implements OAuthenticatable, PasskeyUser
     public function decks(): HasMany
     {
         return $this->hasMany(Deck::class);
+    }
+
+    /**
+     * @return HasMany<ScriptReview, $this>
+     */
+    public function scriptReviews(): HasMany
+    {
+        return $this->hasMany(ScriptReview::class);
     }
 }

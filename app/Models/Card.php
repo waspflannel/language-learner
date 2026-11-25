@@ -18,8 +18,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $part_of_speech
  * @property CardState $state
  * @property int|null $step
- * @property float|null $stability
- * @property float|null $difficulty
+ * @property bool $needs_reschedule
  * @property Carbon|null $due_at
  * @property Carbon|null $last_reviewed_at
  * @property int $reps
@@ -40,6 +39,7 @@ class Card extends Model
         'state' => 0,
         'reps' => 0,
         'lapses' => 0,
+        'needs_reschedule' => false,
     ];
 
     /**
@@ -51,8 +51,7 @@ class Card extends Model
             'state' => CardState::class,
             'due_at' => 'datetime',
             'last_reviewed_at' => 'datetime',
-            'stability' => 'float',
-            'difficulty' => 'float',
+            'needs_reschedule' => 'boolean',
         ];
     }
 

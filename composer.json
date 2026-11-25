@@ -51,6 +51,10 @@
             "Composer\\Config::disableProcessTimeout",
             "@php artisan dev"
         ],
+        "rwkv": [
+            "Composer\\Config::disableProcessTimeout",
+            "uv run --project rwkv-sidecar python rwkv-sidecar/server.py"
+        ],
         "lint": [
             "pint --parallel"
         ],

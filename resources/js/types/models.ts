@@ -48,3 +48,69 @@ export type SectionType = {
     key: string;
     label: string;
 };
+
+export type LetterForms = {
+    isolated: string;
+    initial: string;
+    medial: string;
+    final: string;
+};
+
+/** 0 new, 1 learning, 2 review, 3 relearning (same as CardState). */
+export type ScriptItemState = 0 | 1 | 2 | 3;
+
+export type LetterItemType = 'letter' | 'letter-forms' | 'haraka' | 'word';
+
+export type LetterItem = {
+    key: string;
+    type: LetterItemType;
+    glyph: string;
+    name: string | null;
+    name_romanized: string | null;
+    sound: string | null;
+    translation: string | null;
+    romanized: string | null;
+    forms: LetterForms | null;
+    connects: boolean | null;
+    note: string | null;
+    unlocked: boolean;
+    state: ScriptItemState | null;
+};
+
+export type LetterCounts = { new: number; learning: number; review: number };
+
+export type LetterQuizMode = 'mixed' | 'letters' | 'forms' | 'marks' | 'words';
+
+export type LetterQuizChoice = {
+    key: string;
+    label: string;
+};
+
+export type LetterQuizPrompt = {
+    review: {
+        id: number;
+        item_key: string;
+        type: LetterItemType;
+        reps: number;
+    };
+    question: string;
+    stem: string;
+    forms: LetterForms | null;
+    connects: boolean | null;
+    note: string | null;
+    choices: LetterQuizChoice[];
+    correct_key: string;
+    reveal: {
+        name: string | null;
+        name_romanized: string | null;
+        sound: string | null;
+        translation: string | null;
+        romanized: string | null;
+    };
+};
+
+/** Whether the RWKV scheduler sidecar answered, and how many items still hold a fallback interval. */
+export type SchedulingStatus = {
+    online: boolean;
+    waiting: number;
+};
