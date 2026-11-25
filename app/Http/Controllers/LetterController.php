@@ -4,7 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\Rating;
 use App\Models\ScriptReview;
-use App\Services\Review\ScriptReviewScheduler;
+use App\Services\Review\ReviewScheduler;
 use App\Services\Review\ScriptStudyQueue;
 use App\Services\Script\LetterPrompt;
 use App\Services\Script\ScriptRegistry;
@@ -70,7 +70,7 @@ class LetterController extends Controller
         Request $request,
         ScriptRegistry $scripts,
         ScriptStudyQueue $queue,
-        ScriptReviewScheduler $scheduler,
+        ReviewScheduler $scheduler,
         LetterPrompt $prompts,
     ): Response|RedirectResponse {
         $validated = $request->validate([
@@ -87,10 +87,13 @@ class LetterController extends Controller
         }
 
         $script = $scripts->forLanguage($language);
+        // Catch up first, so items waiting on a fallback interval are rescheduled before we pick the next one.
+        $scheduling = $scheduler->catchUp($request->user());
         $review = $queue->nextReview($request->user(), $script['key'], $mode);
 
         if ($review === null) {
             return Inertia::render('letters/quiz', [
+                'scheduling' => $scheduling,
                 'language' => $language,
                 'languageKey' => $script['key'],
                 'mode' => $mode,
@@ -109,6 +112,7 @@ class LetterController extends Controller
         }
 
         return Inertia::render('letters/quiz', [
+            'scheduling' => $scheduling,
             'language' => $language,
             'languageKey' => $script['key'],
             'mode' => $mode,
@@ -126,13 +130,14 @@ class LetterController extends Controller
         ]);
     }
 
-    public function store(Request $request, ScriptReview $scriptReview, ScriptReviewScheduler $scheduler): RedirectResponse
+    public function store(Request $request, ScriptReview $scriptReview, ReviewScheduler $scheduler): RedirectResponse
     {
         abort_unless($scriptReview->user_id === $request->user()->id, 404);
 
         $validated = $request->validate([
             'rating' => ['required', Rule::enum(Rating::class)],
             'reps' => ['required', 'integer'],
+            'duration_ms' => ['nullable', 'integer', 'min:0', 'max:3600000'],
             'language' => ['nullable', 'string', 'max:255'],
             'mode' => ['nullable', 'string', Rule::in(ScriptStudyQueue::MODES)],
         ]);
@@ -146,7 +151,7 @@ class LetterController extends Controller
             ]);
         }
 
-        $scheduler->review($scriptReview, Rating::from((int) $validated['rating']));
+        $scheduler->review($scriptReview, Rating::from((int) $validated['rating']), $validated['duration_ms'] ?? null);
 
         return to_route('letters.quiz', [
             'language' => $validated['language'] ?? null,

@@ -108,3 +108,9 @@ export type LetterQuizPrompt = {
         romanized: string | null;
     };
 };
+
+/** Whether the RWKV scheduler sidecar answered, and how many items still hold a fallback interval. */
+export type SchedulingStatus = {
+    online: boolean;
+    waiting: number;
+};

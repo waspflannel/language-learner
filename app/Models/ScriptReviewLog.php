@@ -16,8 +16,9 @@ use Illuminate\Support\Carbon;
  * @property CardState $state_before
  * @property Carbon $due_after
  * @property Carbon $reviewed_at
+ * @property int|null $duration_ms
  */
-#[Fillable(['rating', 'state_before', 'due_after', 'reviewed_at'])]
+#[Fillable(['rating', 'state_before', 'due_after', 'reviewed_at', 'duration_ms'])]
 class ScriptReviewLog extends Model
 {
     public $timestamps = false;

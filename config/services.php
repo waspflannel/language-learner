@@ -35,6 +35,11 @@ return [
         ],
     ],
 
+    // Local RWKV scheduler sidecar (rwkv-sidecar/server.py). It only listens on localhost.
+    'rwkv' => [
+        'url' => env('RWKV_URL', 'http://127.0.0.1:8765'),
+    ],
+
     'anthropic' => [
         'key' => env('ANTHROPIC_API_KEY'),
         'model' => env('ANTHROPIC_MODEL', 'claude-sonnet-5-5'),

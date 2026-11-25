@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 
 /**
- * FSRS progress for one script item (a letter, a mark, or a short word).
+ * Scheduling progress for one script item (a letter, a mark, or a short word).
  * The item itself lives in ScriptRegistry; this row is only the user's schedule.
  *
  * @property int $id
@@ -19,8 +19,7 @@ use Illuminate\Support\Carbon;
  * @property string $item_key
  * @property CardState $state
  * @property int|null $step
- * @property float|null $stability
- * @property float|null $difficulty
+ * @property bool $needs_reschedule
  * @property Carbon|null $due_at
  * @property Carbon|null $last_reviewed_at
  * @property int $reps
@@ -39,6 +38,7 @@ class ScriptReview extends Model
         'state' => 0,
         'reps' => 0,
         'lapses' => 0,
+        'needs_reschedule' => false,
     ];
 
     /**
@@ -50,8 +50,7 @@ class ScriptReview extends Model
             'state' => CardState::class,
             'due_at' => 'datetime',
             'last_reviewed_at' => 'datetime',
-            'stability' => 'float',
-            'difficulty' => 'float',
+            'needs_reschedule' => 'boolean',
         ];
     }
 

@@ -12,7 +12,7 @@ use Laravel\Mcp\Server\Tool;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 #[IsReadOnly]
-#[Description('List the writing-system inventory for a language (letters, positional forms, vowel marks, and short practice words) plus the user\'s FSRS progress counts. Arabic is available now; other languages return an error until a script is added. Pass the deck language (e.g. "Levantine Arabic") or a registry key (levantine-arabic, msa).')]
+#[Description('List the writing-system inventory for a language (letters, positional forms, vowel marks, and short practice words) plus the user\'s progress counts. Arabic is available now; other languages return an error until a script is added. Pass the deck language (e.g. "Levantine Arabic") or a registry key (levantine-arabic, msa).')]
 class ListScript extends Tool
 {
     use InteractsWithOwnedRecords;

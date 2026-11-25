@@ -3,7 +3,7 @@
 namespace App\Mcp\Tools;
 
 use App\Models\ScriptReview;
-use App\Services\Review\ScriptReviewScheduler;
+use App\Services\Review\ReviewScheduler;
 use App\Services\Review\ScriptStudyQueue;
 use App\Services\Script\LetterPrompt;
 use App\Services\Script\ScriptRegistry;
@@ -24,7 +24,7 @@ class GetDueLetters extends Tool
         Request $request,
         ScriptRegistry $scripts,
         ScriptStudyQueue $queue,
-        ScriptReviewScheduler $scheduler,
+        ReviewScheduler $scheduler,
         LetterPrompt $prompts,
     ): Response {
         $data = $request->validate([
@@ -47,21 +47,13 @@ class GetDueLetters extends Tool
                 return null;
             }
 
-            $preview = $review->exists ? $review : new ScriptReview([
-                'state' => 0,
-                'step' => null,
-                'stability' => null,
-                'difficulty' => null,
-                'last_reviewed_at' => null,
-                'reps' => 0,
-            ]);
-
             return [
                 'id' => $review->exists ? $review->id : null,
                 'item_key' => $review->item_key,
                 'type' => $item['type'],
                 'reps' => $review->reps,
-                'intervals' => $scheduler->previewIntervals($preview),
+                // Unsaved new items are previewed as never-studied; previewing creates no rows.
+                'intervals' => $scheduler->previewIntervals($review),
                 ...$prompts->forItem($script['key'], $item),
             ];
         })->filter()->values()->all();

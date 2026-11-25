@@ -4,9 +4,9 @@ A personal, single-user Anki-style flashcard app. It works for any language. The
 
 - Decks and cards: create, edit, delete, and search inside a deck
 - CSV import with a preview that flags errors and duplicates before anything is saved
-- Spaced-repetition review using **FSRS-6** (ported from py-fsrs). Again / Hard / Good / Easy, learning steps, a daily new-card limit per deck, and the next interval shown on each button
+- Spaced-repetition review scheduled by an **RWKV memory model** (the anki-rwkv "Small" model) running in a small local Python service. Again / Hard / Good / Easy, short learning steps, a daily new-card limit per deck, and the next interval shown on each button
 - AI-generated card sections from the Claude API: conjugation tables, plurals, roots, example sentences and more, chosen per language
-- An Arabic letter quiz: letter names and sounds, the four positional forms, non-connecting letters, harakat (including sukun, shadda and tanween), and short vowelled words, all spaced with the same FSRS-6 scheduler
+- An Arabic letter quiz: letter names and sounds, the four positional forms, non-connecting letters, harakat (including sukun, shadda and tanween), and short vowelled words, all scheduled by the same RWKV model, in one review history with your words
 - An MCP server with OAuth, so a chatbot can manage decks, run vocabulary reviews, and run letter quizzes remotely
 
 Stack: Laravel 13, SQLite, Inertia 3 + React 19 + TypeScript + Tailwind 4, Fortify for login, Passport and `laravel/mcp` for the MCP server.
@@ -27,8 +27,12 @@ php artisan passport:keys
 npm install
 npm run build
 php artisan app:create-user you@example.com --name=Jaden   # asks for a password
+uv run --project rwkv-sidecar python rwkv-sidecar/fetch_weights.py   # once: downloads the scheduler model
+powershell -ExecutionPolicy Bypass -File scripts\start-rwkv.ps1    # starts the scheduler hidden
 php artisan serve
 ```
+
+The scheduler needs [uv](https://docs.astral.sh/uv/) (it installs Python and numpy for you). See [RWKV scheduler](#rwkv-scheduler) below.
 
 Open http://127.0.0.1:8000 and log in. There is no sign-up page. `app:create-user` creates the only account, and running it again resets that account's password.
 
@@ -64,13 +68,13 @@ word,romanized,translation,part_of_speech
 
 ## Reviewing
 
-**Study** on a deck shows due learning cards first, then due reviews, then new cards up to the deck's daily new-card limit. Keys: <kbd>Space</kbd> shows the answer, and <kbd>1</kbd>–<kbd>4</kbd> rate it Again / Hard / Good / Easy. Scheduling is FSRS-6 with default parameters, 90% desired retention, learning steps of 1m and 10m, and a 10m relearning step.
+**Study** on a deck shows due learning cards first, then due reviews, then new cards up to the deck's daily new-card limit. Keys: <kbd>Space</kbd> shows the answer, and <kbd>1</kbd>–<kbd>4</kbd> rate it Again / Hard / Good / Easy. New cards go through learning steps of 1m and 10m, a lapse goes through a 10m relearning step, and every other interval comes from the RWKV model at your desired retention (Settings → Study, 90% by default). The time you take to answer is recorded, because the model uses it.
 
 ## Letter quiz
 
 Open **Letters** in the top bar. The alphabet grid shows each letter's four forms (isolated, initial, medial, final). Non-connecting letters (ا د ذ ر ز و) have no distinct initial or medial form.
 
-**Mixed**, **Letters**, **Forms**, **Marks** and **Words** start a quiz. You pick a multiple-choice answer (keys A–D), then rate it Again / Hard / Good / Easy (keys 1–4), the same FSRS ratings as vocabulary review. A new-item budget of 8 applies per language per day. Forms unlock after you have reviewed the letter; short words unlock after you have reviewed their letters and the basic vowel marks.
+**Mixed**, **Letters**, **Forms**, **Marks** and **Words** start a quiz. You pick a multiple-choice answer (keys A–D), then rate it Again / Hard / Good / Easy (keys 1–4), the same ratings as vocabulary review. A new-item budget of 8 applies per language per day. Forms unlock after you have reviewed the letter; short words unlock after you have reviewed their letters and the basic vowel marks.
 
 Letter data is static (no seeder). After pulling this change, run `php artisan migrate` so the `script_reviews` tables exist.
 
@@ -116,9 +120,28 @@ Once you know the bot's callback domain, set `MCP_REDIRECT_DOMAINS` so no other 
 | `generate-section`     | Generate an AI section for a card                                                |
 | `get-card`             | A card with its scheduling state, generated sections and available section types |
 | `deck-stats`           | Totals, counts by state, due counts and recent review activity                   |
-| `list-script`          | Alphabet, marks and practice words for a language, plus FSRS progress            |
+| `list-script`          | Alphabet, marks and practice words for a language, plus your progress            |
 | `get-due-letters`      | Letter-quiz items due now (modes: mixed, letters, forms, marks, words)           |
 | `submit-letter-review` | Rate a letter-quiz item again / hard / good / easy (or 1-4)                      |
+
+## RWKV scheduler
+
+Scheduling runs in `rwkv-sidecar/`, a small Python + numpy HTTP service on `127.0.0.1:8765` (localhost only). It replays your whole review history (words and letters together) through the RWKV model and answers "what interval does this rating give?". Laravel stays the source of truth: the service only keeps a cache in memory and rebuilds it from the database whenever it restarts.
+
+- **Model:** `rwkv-small-two-head` from the [anki-rwkv release `rwkv-family-2026-11-13`](https://github.com/JSchoreels/anki-rwkv/releases/tag/rwkv-family-2026-11-13). `fetch_weights.py` downloads it, checks its SHA-256 and unpacks it into `storage/rwkv/model` (gitignored). **The weights are for personal use only** (see `storage/rwkv/model/WEIGHTS-NOTICE.md`), so never commit or redistribute them.
+- **Start / stop on Windows:** `scripts\start-rwkv.ps1` (hidden, logs in `storage\rwkv\sidecar.log`) and `scripts\stop-rwkv.ps1`. Or run it in a terminal with `composer rwkv`.
+- **Status:** Settings → Study shows whether the scheduler is reachable.
+- **If it is down:** reviewing still works. Learning steps don't need the model. A card that would get a model interval comes back in 1 day instead and is marked as waiting. Study pages show a banner, and the waiting cards get their real interval as soon as the scheduler answers again.
+- **Self-checks:** `uv run --project rwkv-sidecar python rwkv-sidecar/check_features.py` (input features match the model's test vectors) and `uv run --project rwkv-sidecar python storage/rwkv/model/testvectors/check_testvectors.py --rows 400 --no-parallel` (the model itself).
+
+### Reset scheduling
+
+```powershell
+php artisan app:reset-scheduling                  # every card and letter back to new, review history kept
+php artisan app:reset-scheduling --wipe-history   # same, and delete all review logs too
+```
+
+Both ask for confirmation (`--force` skips it). Keeping the history is better: the model reads it, so even reset cards start from what it already knows about you.
 
 ## Checks
 

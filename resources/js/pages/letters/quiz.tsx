@@ -3,14 +3,17 @@ import { ArrowLeft, PartyPopper } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { LetterFormStrip } from '@/components/letter-forms';
 import { RatingButtons } from '@/components/rating-buttons';
+import { SchedulerBanner } from '@/components/scheduler-banner';
 import { TargetText } from '@/components/target-text';
 import { Button } from '@/components/ui/button';
+import { useAnswerTimer } from '@/hooks/use-answer-timer';
 import { cn } from '@/lib/utils';
 import type {
     LetterCounts,
     LetterQuizMode,
     LetterQuizPrompt,
     Rating,
+    SchedulingStatus,
 } from '@/types/models';
 
 const MODE_LABELS: Record<LetterQuizMode, string> = {
@@ -22,6 +25,7 @@ const MODE_LABELS: Record<LetterQuizMode, string> = {
 };
 
 type Props = {
+    scheduling: SchedulingStatus;
     language: string;
     languageKey: string;
     mode: LetterQuizMode;
@@ -31,6 +35,7 @@ type Props = {
 };
 
 export default function LetterQuiz({
+    scheduling,
     language,
     mode,
     counts,
@@ -57,6 +62,8 @@ export default function LetterQuiz({
                         <CountPills counts={counts} />
                     </div>
                 </header>
+
+                <SchedulerBanner status={scheduling} />
 
                 {prompt && intervals ? (
                     <QuizCard
@@ -93,6 +100,7 @@ function QuizCard({
     const [submitting, setSubmitting] = useState(false);
     const revealed = choice !== null;
     const correct = choice === prompt.correct_key;
+    const answerTime = useAnswerTimer();
 
     const rate = (rating: Rating) => {
         if (submitting) {
@@ -104,6 +112,7 @@ function QuizCard({
             {
                 rating,
                 reps: prompt.review.reps,
+                duration_ms: answerTime(),
                 language,
                 mode,
             },

@@ -14,7 +14,7 @@ small, single-user Anki-style flashcard app for Jaden. Keep it small.
 | ------------------ | ------------------------------------------------------------------------------------------------------------------- |
 | Decks + cards CRUD | `routes/decks.php`, `DeckController`, `CardController`, `resources/js/pages/decks/*`, `pages/cards/form.tsx`        |
 | CSV import         | `routes/import.php`, `App\Services\CsvImporter`, `CsvImportController`, `pages/decks/import.tsx`                    |
-| Review (FSRS)      | `routes/review.php`, `App\Services\Review\*`, `ReviewController`, `pages/review/show.tsx`                           |
+| Review (RWKV)      | `routes/review.php`, `App\Services\Review\*`, `ReviewController`, `pages/review/show.tsx`, `rwkv-sidecar/`          |
 | AI sections        | `routes/generation.php`, `App\Services\Generation\*`, `pages/cards/show.tsx`, `components/generated-section.tsx`    |
 | Letter quiz        | `routes/letters.php`, `App\Services\Script\*`, `App\Services\Review\Script*`, `LetterController`, `pages/letters/*` |
 | MCP server         | `routes/ai.php`, `App\Mcp\Servers\LanguageLearnerServer`, `App\Mcp\Tools\*`                                         |

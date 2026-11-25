@@ -4,7 +4,7 @@ namespace App\Mcp\Tools;
 
 use App\Enums\Rating;
 use App\Models\ScriptReview;
-use App\Services\Review\ScriptReviewScheduler;
+use App\Services\Review\ReviewScheduler;
 use App\Services\Review\ScriptStudyQueue;
 use App\Services\Script\ScriptRegistry;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
@@ -13,7 +13,7 @@ use Laravel\Mcp\Response;
 use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Tool;
 
-#[Description('Record a letter-quiz review and reschedule the item with FSRS. Identify the item with `id` (from a previously saved review) or with `language` plus `item_key` (for a new item whose id was null). rating: "again", "hard", "good", or "easy", or 1-4.')]
+#[Description('Record a letter-quiz review and reschedule the item with the RWKV scheduler (one shared history with word cards). Identify the item with `id` (from a previously saved review) or with `language` plus `item_key` (for a new item whose id was null). rating: "again", "hard", "good", or "easy", or 1-4. Pass duration_ms (time to answer) when you know it.')]
 class SubmitLetterReview extends Tool
 {
     use InteractsWithOwnedRecords;
@@ -21,7 +21,7 @@ class SubmitLetterReview extends Tool
     public function handle(
         Request $request,
         ScriptRegistry $scripts,
-        ScriptReviewScheduler $scheduler,
+        ReviewScheduler $scheduler,
         ScriptStudyQueue $queue,
     ): Response {
         $data = $request->validate([
@@ -29,6 +29,7 @@ class SubmitLetterReview extends Tool
             'language' => ['nullable', 'string', 'max:255'],
             'item_key' => ['nullable', 'string', 'max:255'],
             'rating' => ['required'],
+            'duration_ms' => ['nullable', 'integer', 'min:0', 'max:3600000'],
         ]);
 
         $value = strtolower(trim((string) $data['rating']));
@@ -55,7 +56,7 @@ class SubmitLetterReview extends Tool
             return Response::error('That item is still locked. Learn its letters and marks first.');
         }
 
-        $review = $scheduler->review($review, $rating);
+        $review = $scheduler->review($review, $rating, $data['duration_ms'] ?? null);
 
         return Response::json([
             'rating' => strtolower($rating->name),
@@ -66,6 +67,7 @@ class SubmitLetterReview extends Tool
             'due_at' => $review->due_at?->toIso8601String(),
             'reps' => $review->reps,
             'lapses' => $review->lapses,
+            'needs_reschedule' => $review->needs_reschedule,
         ]);
     }
 
@@ -76,6 +78,7 @@ class SubmitLetterReview extends Tool
             'language' => $schema->string()->description('Required with item_key when id is omitted. Deck language or registry key.'),
             'item_key' => $schema->string()->description('Required with language when id is omitted, e.g. "letter:ba".'),
             'rating' => $schema->string()->description('again | hard | good | easy (or "1"-"4").')->required(),
+            'duration_ms' => $schema->integer()->description('Optional. Milliseconds from showing the item to the answer.'),
         ];
     }
 
