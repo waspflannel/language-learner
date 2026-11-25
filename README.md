@@ -9,7 +9,7 @@ A personal, single-user Anki-style flashcard app. It works for any language. The
 - An Arabic letter quiz: letter names and sounds, the four positional forms, non-connecting letters, harakat (including sukun, shadda and tanween), and short vowelled words, all scheduled by the same RWKV model, in one review history with your words
 - An MCP server with OAuth, so a chatbot can manage decks, run vocabulary reviews, and run letter quizzes remotely
 
-Stack: Laravel 13, SQLite, Inertia 3 + React 19 + TypeScript + Tailwind 4, Fortify for login, Passport and `laravel/mcp` for the MCP server.
+Stack: Laravel 13, SQLite, Inertia 3 + React 19 + TypeScript + Tailwind 4, Passport and `laravel/mcp` for the MCP server. It is a local single-user app: there is no login page, and every visit is signed in as the one user in the database.
 
 ## Setup on Windows
 
@@ -26,7 +26,6 @@ php artisan migrate
 php artisan passport:keys
 npm install
 npm run build
-php artisan app:create-user you@example.com --name=Jaden   # asks for a password
 uv run --project rwkv-sidecar python rwkv-sidecar/fetch_weights.py   # once: downloads the scheduler model
 powershell -ExecutionPolicy Bypass -File scripts\start-rwkv.ps1    # starts the scheduler hidden
 php artisan serve
@@ -34,7 +33,7 @@ php artisan serve
 
 The scheduler needs [uv](https://docs.astral.sh/uv/) (it installs Python and numpy for you). See [RWKV scheduler](#rwkv-scheduler) below.
 
-Open http://127.0.0.1:8000 and log in. There is no sign-up page. `app:create-user` creates the only account, and running it again resets that account's password.
+Open http://127.0.0.1:8000. The app signs in automatically as the existing user (or creates a default one on a fresh database). There is no login, register, or profile page. `php artisan app:create-user you@example.com --name=Jaden` is optional if you want to set that user's email by hand.
 
 For development with hot reload, run `composer run dev` instead of `npm run build` + `php artisan serve`.
 

@@ -43,11 +43,11 @@ export default function OAuthAuthorize({
 
                 {redirectHost && (
                     <p className="text-center text-sm">
-                        After you approve, you'll be sent back to{' '}
-                        <span className="font-semibold break-all">
+                        After you approve, you'll be sent back to
+                        <span className="mt-1 block font-semibold break-words">
                             {redirectHost}
                         </span>
-                        . Only approve if you recognise it.
+                        Only approve if you recognise it.
                     </p>
                 )}
 
@@ -91,6 +91,5 @@ export default function OAuthAuthorize({
 
 OAuthAuthorize.layout = {
     title: 'Authorize application',
-    description:
-        'An application wants to connect to your Language Learner account.',
+    description: 'An application wants to connect to Language Learner.',
 };
