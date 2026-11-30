@@ -5,7 +5,7 @@ small, single-user Anki-style flashcard app for Jaden. Keep it small.
 
 ## Stack
 
-- Laravel 13, SQLite, Fortify (login only, no registration), Passport (OAuth for MCP), `laravel/mcp`.
+- Laravel 13, SQLite, Passport (OAuth for MCP), `laravel/mcp`. Local single-user app: `AuthenticateAsSingleUser` signs in the one user on every web request (no login page). Put that behind real auth if the app is ever exposed online.
 - Inertia 3 + React 19 + TypeScript + Tailwind 4 (Laravel React starter kit), Wayfinder typed routes, vite-plus (`vp`).
 
 ## Where things live

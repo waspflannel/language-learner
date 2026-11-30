@@ -2,17 +2,10 @@ import { Link, usePage } from '@inertiajs/react';
 import { Layers } from 'lucide-react';
 import { useCurrentUrl } from '@/hooks/use-current-url';
 import { cn } from '@/lib/utils';
-import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
-import { UserMenuContent } from '@/components/user-menu-content';
-import { useInitials } from '@/hooks/use-initials';
 import type { BreadcrumbItem } from '@/types';
 
 /**
- * The one app shell: a chunky top bar with the logo and the user menu.
+ * The one app shell: a chunky top bar with the logo and a settings link.
  * Pages own their own headings; breadcrumbs are accepted for the settings
  * pages but intentionally not rendered (the app is only two levels deep).
  */
@@ -23,7 +16,6 @@ export default function AppLayout({
     children: React.ReactNode;
 }) {
     const { auth, name } = usePage().props;
-    const getInitials = useInitials();
     const { isCurrentOrParentUrl } = useCurrentUrl();
 
     return (
@@ -68,17 +60,14 @@ export default function AppLayout({
                     </div>
 
                     {auth.user && (
-                        <DropdownMenu>
-                            <DropdownMenuTrigger
-                                className="flex size-10 items-center justify-center rounded-full border-2 border-ink bg-mint font-bold text-ink shadow-pop-sm"
-                                aria-label="Account menu"
+                        <nav className="font-display text-lg font-extrabold">
+                            <NavLink
+                                href="/settings/study"
+                                current={isCurrentOrParentUrl('/settings')}
                             >
-                                {getInitials(auth.user.name)}
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent className="w-56" align="end">
-                                <UserMenuContent user={auth.user} />
-                            </DropdownMenuContent>
-                        </DropdownMenu>
+                                Settings
+                            </NavLink>
+                        </nav>
                     )}
                 </div>
             </header>

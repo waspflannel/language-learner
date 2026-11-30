@@ -12,7 +12,7 @@ Artisan::command('app:create-user {email} {--name=Jaden}', function (string $ema
         ['name' => $this->option('name'), 'password' => $password],
     );
 
-    $this->info("User {$email} is ready. Log in at ".url('/login'));
+    $this->info("User {$email} is ready. The app signs in as the first user automatically.");
 })->purpose('Create (or reset the password of) the single app user');
 
 Artisan::command('app:reset-scheduling {--wipe-history : Also delete every review log} {--force : Skip the confirmation}', function (ReviewScheduler $scheduler) {

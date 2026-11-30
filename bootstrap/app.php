@@ -1,7 +1,9 @@
 <?php
 
+use App\Http\Middleware\AuthenticateAsSingleUser;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
+use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -19,7 +21,20 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);
 
+        // Auto-login must run after the session starts and *before* the auth
+        // middleware (Laravel otherwise sorts `auth` ahead of this append).
+        // If a request somehow has no user, send it home — never to a removed /login route.
+        $middleware->prependToPriorityList(
+            AuthenticatesRequests::class,
+            AuthenticateAsSingleUser::class,
+        );
+
+        $middleware->redirectGuestsTo(function (Request $request) {
+            return $request->is('oauth/authorize') ? $request->fullUrl() : '/';
+        });
+
         $middleware->web(append: [
+            AuthenticateAsSingleUser::class,
             HandleAppearance::class,
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,
