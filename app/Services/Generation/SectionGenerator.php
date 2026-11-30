@@ -5,9 +5,6 @@ namespace App\Services\Generation;
 use App\Exceptions\GenerationException;
 use App\Models\Card;
 use App\Models\GeneratedSection;
-use Illuminate\Http\Client\ConnectionException;
-use Illuminate\Http\Client\Response;
-use Illuminate\Support\Facades\Http;
 use LogicException;
 
 /**
@@ -20,11 +17,10 @@ use LogicException;
  */
 class SectionGenerator
 {
-    private const ENDPOINT = 'https://api.anthropic.com/v1/messages';
-
-    private const TIMEOUT_SECONDS = 180;
-
-    public function __construct(private LanguageRegistry $registry) {}
+    public function __construct(
+        private LanguageRegistry $registry,
+        private ClaudeJsonClient $claude,
+    ) {}
 
     /**
      * Generate (or regenerate, overwriting) one section; persists and returns it.
@@ -33,12 +29,7 @@ class SectionGenerator
      */
     public function generate(Card $card, string $type): GeneratedSection
     {
-        // PHP's default 30s limit (php artisan serve) would kill the request before the API answers;
-        // the small margin lets the HTTP timeout fire first and surface a friendly error.
-        set_time_limit(self::TIMEOUT_SECONDS + 15);
-
-        $apiKey = config('services.anthropic.key');
-        if (blank($apiKey)) {
+        if (! $this->claude->isConfigured()) {
             throw new GenerationException('Add ANTHROPIC_API_KEY to .env to generate sections.');
         }
 
@@ -47,83 +38,51 @@ class SectionGenerator
             throw new GenerationException('That section isn\'t available for this card.');
         }
 
-        $response = $this->callClaude($apiKey, $card, $prompt);
-        $blocks = $this->blocksFrom($response, $prompt['kinds']);
+        $result = $this->claude->complete(
+            $this->systemPrompt($prompt),
+            $this->cardDetails($card)."\n\nSection: {$prompt['label']}\n{$prompt['instructions']}",
+            $this->schemaFor($prompt['kinds']),
+        );
+        $blocks = $this->blocksFrom($result['data'], $prompt['kinds']);
 
         return $card->sections()->updateOrCreate(['type' => $type], [
             'content' => ['blocks' => $blocks],
             'rendered' => $this->renderMarkdown($prompt['label'], $blocks),
-            'model' => $response->json('model') ?? config('services.anthropic.model'),
+            'model' => $result['model'],
         ]);
     }
 
     /**
      * @param  array{label: string, kinds: list<string>, instructions: string, language: string, guidance: string}  $prompt
      */
-    private function callClaude(string $apiKey, Card $card, array $prompt): Response
+    private function systemPrompt(array $prompt): string
     {
-        $system = "You write study material for a flashcard app for a learner of {$prompt['language']}. "
+        return "You write study material for a flashcard app for a learner of {$prompt['language']}. "
             .$prompt['guidance']
             .' Be accurate; if you are unsure of a form, leave it out rather than guess. Keep every string short.'
             .' Output only JSON matching the schema: {"blocks": [...]}. Every field is required; use an empty string for a title or field that does not apply.';
+    }
 
-        $cardDetails = collect([
+    private function cardDetails(Card $card): string
+    {
+        return collect([
             'Word' => $card->word,
             'Romanized (match this style)' => $card->romanized,
             'Meaning' => $card->translation,
             'Part of speech' => $card->part_of_speech,
         ])->filter()->map(fn ($value, $label) => "{$label}: {$value}")->implode("\n");
-
-        try {
-            $response = Http::withHeaders([
-                'x-api-key' => $apiKey,
-                'anthropic-version' => '2023-06-01',
-            ])->timeout(self::TIMEOUT_SECONDS)->post(self::ENDPOINT, [
-                'model' => config('services.anthropic.model'),
-                'max_tokens' => 16000,
-                'system' => $system,
-                'messages' => [[
-                    'role' => 'user',
-                    'content' => "{$cardDetails}\n\nSection: {$prompt['label']}\n{$prompt['instructions']}",
-                ]],
-                'output_config' => [
-                    'effort' => 'medium',
-                    'format' => ['type' => 'json_schema', 'schema' => $this->schemaFor($prompt['kinds'])],
-                ],
-            ]);
-        } catch (ConnectionException) {
-            throw new GenerationException('Couldn\'t reach the Anthropic API. Check your connection and try again.');
-        }
-
-        if ($response->failed()) {
-            throw new GenerationException(match ($response->status()) {
-                401, 403 => 'Anthropic rejected the API key. Check ANTHROPIC_API_KEY in .env.',
-                429 => 'Anthropic is rate limiting requests. Wait a minute and try again.',
-                529 => 'Anthropic is overloaded right now. Try again shortly.',
-                default => 'The AI request failed ('.$response->status().': '.($response->json('error.message') ?? 'unknown error').').',
-            });
-        }
-
-        return $response;
     }
 
     /**
-     * Pull the JSON text out of the response and make sure it is renderable.
+     * Make sure the returned blocks are renderable.
      *
+     * @param  array<string, mixed>  $data
      * @param  list<string>  $kinds
      * @return list<array<string, mixed>>
      */
-    private function blocksFrom(Response $response, array $kinds): array
+    private function blocksFrom(array $data, array $kinds): array
     {
-        if ($response->json('stop_reason') === 'refusal') {
-            throw new GenerationException('The AI declined to write this section.');
-        }
-        if ($response->json('stop_reason') === 'max_tokens') {
-            throw new GenerationException('The AI ran out of room writing this section. Try regenerating.');
-        }
-
-        $text = $response->collect('content')->firstWhere('type', 'text')['text'] ?? '';
-        $blocks = json_decode($text, true)['blocks'] ?? null;
+        $blocks = $data['blocks'] ?? null;
 
         if (! is_array($blocks) || $blocks === [] || ! array_is_list($blocks)) {
             throw new GenerationException('The AI returned something unexpected. Try regenerating.');
@@ -183,12 +142,7 @@ class SectionGenerator
     private function schemaFor(array $kinds): array
     {
         $string = ['type' => 'string'];
-        $object = fn (array $properties) => [
-            'type' => 'object',
-            'properties' => $properties,
-            'required' => array_keys($properties),
-            'additionalProperties' => false,
-        ];
+        $object = ClaudeJsonClient::object(...);
 
         $blockSchemas = [
             'table' => $object([

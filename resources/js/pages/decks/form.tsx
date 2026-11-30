@@ -4,16 +4,8 @@ import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { languageSuggestions } from '@/lib/languages';
 import type { Deck } from '@/types/models';
-
-const languageSuggestions = [
-    'Levantine Arabic',
-    'Modern Standard Arabic',
-    'Spanish',
-    'French',
-    'German',
-    'Japanese',
-];
 
 export default function DeckForm({ deck }: { deck: Deck | null }) {
     const title = deck ? 'Edit deck' : 'New deck';

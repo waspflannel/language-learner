@@ -30,7 +30,7 @@ export default function AppLayout({
         <div className="min-h-screen">
             <header className="border-b-[3px] border-ink bg-card">
                 <div className="mx-auto flex h-16 max-w-5xl items-center justify-between px-4">
-                    <div className="flex items-center gap-6">
+                    <div className="flex items-center gap-3 sm:gap-6">
                         <Link
                             href="/decks"
                             className="flex items-center gap-2 rounded-xl"
@@ -44,12 +44,18 @@ export default function AppLayout({
                         </Link>
 
                         {auth.user && (
-                            <nav className="flex items-center gap-4 font-display text-lg font-extrabold">
+                            <nav className="flex items-center gap-2 font-display text-base font-extrabold sm:gap-4 sm:text-lg">
                                 <NavLink
                                     href="/decks"
                                     current={isCurrentOrParentUrl('/decks')}
                                 >
                                     Decks
+                                </NavLink>
+                                <NavLink
+                                    href="/reading"
+                                    current={isCurrentOrParentUrl('/reading')}
+                                >
+                                    Reading
                                 </NavLink>
                                 <NavLink
                                     href="/letters"

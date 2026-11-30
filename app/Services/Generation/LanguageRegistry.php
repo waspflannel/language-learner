@@ -80,6 +80,7 @@ class LanguageRegistry
         'name' => null,
         'lang' => null,
         'guidance' => 'Use standard, commonly taught forms. If the language uses a non-Latin script, give a simple, consistent romanization alongside the native script.',
+        'reading' => 'Write in the standard written form of the language. If it uses a non-Latin script, romanize every word simply and consistently; for Latin-script languages use an empty string for every romanized field.',
         'sections' => ['verb_conjugation', 'plural_forms', 'adjective_forms', 'related_words', 'example_sentences', 'common_phrases', 'usage_notes'],
         'overrides' => [],
     ];
@@ -90,6 +91,7 @@ class LanguageRegistry
             'lang' => 'ar',
             'aliases' => ['levantine arabic', 'levantine', 'shami', 'syrian arabic', 'lebanese arabic', 'palestinian arabic', 'jordanian arabic', 'syrian', 'lebanese', 'palestinian'],
             'guidance' => 'Teach spoken Levantine (Shami) Arabic as used in Syria, Lebanon, Palestine and Jordan, NOT Modern Standard Arabic. Write Arabic script for the target and romanize in a simple chat alphabet (2 = hamza, 3 = ain, 5 or kh = kha, 7 = ha, sh, gh), matching the style of the card\'s own romanization when it has one. When the MSA word or form differs, mention the MSA equivalent (in a note or a short text block).',
+            'reading' => 'Write spoken Levantine (Shami) the way people text it: Arabic script without vowel marks, colloquial words and grammar (بدي، شو، هلق، رح، the b- present), never MSA phrasing. Romanize in the chat alphabet (2 = hamza, 3 = ain, 5 or kh = kha, 7 = ha, sh, gh). Only mention MSA in a translation if a word would confuse.',
             'sections' => ['verb_conjugation', 'plural_forms', 'gender_forms', 'adjective_forms', 'root_and_related', 'example_sentences', 'common_phrases', 'usage_notes'],
             'overrides' => [
                 'verb_conjugation' => 'Give one table of Levantine (not MSA) conjugation. Columns: "Person", "Present (b-)", "Bare present (subjunctive)", "Future (رح)", "Past", "Imperative". Rows, in order: ana, inta, inti, huwwe, hiyye, ni7na, into, hinne. Present uses the b- prefix (e.g. بكتب baktob); the bare present drops it (e.g. اكتب ektob) and is the form used after biddi / lazem / fi; future uses رح + bare present; imperative only for inta/inti/into (use "—" elsewhere). Each cell: Arabic script then romanization in parentheses. Then a short text block with the MSA past/present if they differ.',
@@ -102,6 +104,7 @@ class LanguageRegistry
             'lang' => 'ar',
             'aliases' => ['modern standard arabic', 'msa', 'arabic', 'fusha', 'fus7a', 'standard arabic', 'classical arabic'],
             'guidance' => 'Teach Modern Standard Arabic (fuṣḥā). Write Arabic script with the vowel marks that help a learner, and romanize simply and consistently, matching the card\'s own romanization style when it has one.',
+            'reading' => 'Write Modern Standard Arabic in Arabic script, adding the vowel marks a learner needs on less common words. Romanize simply and consistently.',
             'sections' => ['verb_conjugation', 'plural_forms', 'gender_forms', 'adjective_forms', 'root_and_related', 'example_sentences', 'common_phrases', 'usage_notes'],
             'overrides' => [
                 'verb_conjugation' => 'Give one MSA conjugation table. Columns: "Person", "Past", "Present", "Future (سـ)", "Imperative". Rows: ana, anta, anti, huwa, hiya, naḥnu, antum, antunna, hum, hunna (add the duals antumā and humā). Imperative only for second persons ("—" elsewhere). Each cell: Arabic script then romanization in parentheses. Add one short text block naming the verb form (I-X) and the masdar.',
@@ -113,6 +116,7 @@ class LanguageRegistry
             'lang' => 'es',
             'aliases' => ['spanish', 'español', 'espanol', 'castellano', 'latin american spanish', 'mexican spanish'],
             'guidance' => 'Teach neutral Latin American Spanish, noting Spain-only usage (vosotros, vocabulary) where relevant. Use an empty string for romanized fields.',
+            'reading' => 'Write natural neutral Latin American Spanish. Use an empty string for every romanized field.',
             'sections' => ['verb_conjugation', 'plural_forms', 'gender_forms', 'adjective_forms', 'related_words', 'example_sentences', 'common_phrases', 'usage_notes'],
             'overrides' => [
                 'verb_conjugation' => 'Give one table. Columns: "Person", "Present", "Preterite", "Imperfect", "Future", "Present subjunctive". Rows: yo, tú, él/ella/usted, nosotros, vosotros, ellos/ellas/ustedes. Add a short text block for irregular stems or spelling changes only if any.',
@@ -164,6 +168,22 @@ class LanguageRegistry
     }
 
     /**
+     * What the passage generator and glosser need to know about a language.
+     *
+     * @return array{language: string, guidance: string, reading: string}
+     */
+    public function readingPromptFor(string $deckLanguage): array
+    {
+        $language = $this->languageFor($deckLanguage);
+
+        return [
+            'language' => $language['name'] ?? $deckLanguage,
+            'guidance' => $language['guidance'],
+            'reading' => $language['reading'],
+        ];
+    }
+
+    /**
      * BCP 47 tag for inputs in this deck language (keyboard / font hints), or null when unknown.
      */
     public function langTagFor(string $deckLanguage): ?string
@@ -185,7 +205,7 @@ class LanguageRegistry
      * words, so "Arabic - Levantine" or "Levantine Arabic (Shami)" still match.
      * LANGUAGES order decides ties: Levantine is listed before MSA's bare "arabic".
      *
-     * @return array{name: ?string, lang: ?string, guidance: string, sections: list<string>, overrides: array<string, string>}
+     * @return array{name: ?string, lang: ?string, guidance: string, reading: string, sections: list<string>, overrides: array<string, string>}
      */
     private function languageFor(string $deckLanguage): array
     {

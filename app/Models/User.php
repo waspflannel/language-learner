@@ -61,6 +61,14 @@ class User extends Authenticatable implements OAuthenticatable, PasskeyUser
     }
 
     /**
+     * @return HasMany<Passage, $this>
+     */
+    public function passages(): HasMany
+    {
+        return $this->hasMany(Passage::class);
+    }
+
+    /**
      * @return HasMany<ScriptReview, $this>
      */
     public function scriptReviews(): HasMany

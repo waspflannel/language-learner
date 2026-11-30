@@ -114,3 +114,50 @@ export type SchedulingStatus = {
     online: boolean;
     waiting: number;
 };
+
+export type PassageLevel = 'beginner' | 'intermediate';
+
+export type PassageSource = 'manual' | 'generated';
+
+/** A card in the user's decks that a passage word matches. */
+export type PassageCard = Pick<
+    Card,
+    'id' | 'deck_id' | 'word' | 'romanized' | 'translation'
+>;
+
+/** One tappable piece of a passage (see App\Services\Reading\PassageTokenizer). */
+export type PassageToken =
+    | {
+          kind: 'word';
+          text: string;
+          romanized: string;
+          translation: string;
+          is_new: boolean;
+          card: PassageCard | null;
+      }
+    | { kind: 'punct' | 'break'; text: string };
+
+export type PassageSummary = {
+    id: number;
+    title: string;
+    language: string;
+    deck_id: number | null;
+    source: PassageSource;
+    level: PassageLevel | null;
+    excerpt: string;
+    word_count: number;
+    unknown_word_count: number;
+    read_at: string | null;
+    created_at: string;
+};
+
+export type Passage = PassageSummary & {
+    topic: string | null;
+    body: string;
+    romanized: string | null;
+    translation: string | null;
+    model: string | null;
+    lang: string | null;
+    needs_gloss: boolean;
+    tokens: PassageToken[];
+};

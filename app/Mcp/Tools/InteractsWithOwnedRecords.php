@@ -4,6 +4,7 @@ namespace App\Mcp\Tools;
 
 use App\Models\Card;
 use App\Models\Deck;
+use App\Models\Passage;
 use App\Models\User;
 use Laravel\Mcp\Request;
 
@@ -28,6 +29,11 @@ trait InteractsWithOwnedRecords
         $userId = $this->user($request)->id;
 
         return Card::whereHas('deck', fn ($q) => $q->where('user_id', $userId))->whereKey($id)->first();
+    }
+
+    protected function findPassage(Request $request, mixed $id): ?Passage
+    {
+        return $this->user($request)->passages()->whereKey($id)->first();
     }
 
     /**
