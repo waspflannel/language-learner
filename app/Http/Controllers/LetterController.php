@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Enums\Rating;
-use App\Models\ScriptReview;
 use App\Services\Review\ReviewScheduler;
 use App\Services\Review\ScriptStudyQueue;
 use App\Services\Script\LetterPrompt;
@@ -28,8 +27,6 @@ class LetterController extends Controller
                 'languageKey' => null,
                 'languages' => $languages,
                 'items' => [],
-                'counts' => ['new' => 0, 'learning' => 0, 'review' => 0],
-                'modes' => ScriptStudyQueue::MODES,
             ]);
         }
 
@@ -61,103 +58,56 @@ class LetterController extends Controller
             'languageKey' => $script['key'],
             'languages' => $languages,
             'items' => $items,
-            'counts' => $queue->counts($user, $script['key']),
-            'modes' => ScriptStudyQueue::MODES,
         ]);
     }
 
-    public function quiz(
-        Request $request,
-        ScriptRegistry $scripts,
-        ScriptStudyQueue $queue,
-        ReviewScheduler $scheduler,
-        LetterPrompt $prompts,
-    ): Response|RedirectResponse {
-        $validated = $request->validate([
-            'language' => ['nullable', 'string', 'max:255'],
-            'mode' => ['nullable', 'string', Rule::in(ScriptStudyQueue::MODES)],
-        ]);
-
-        $mode = $validated['mode'] ?? 'mixed';
-        $languages = $this->availableLanguages($request, $scripts);
-        $language = $this->resolveLanguage($request, $scripts, $languages);
+    /**
+     * The whole alphabet as multiple-choice prompts. The page shuffles them, runs the repeat rounds and keeps
+     * the score; the server only records each answer.
+     */
+    public function quiz(Request $request, ScriptRegistry $scripts, LetterPrompt $prompts): Response|RedirectResponse
+    {
+        $language = $this->resolveLanguage($request, $scripts, $this->availableLanguages($request, $scripts));
 
         if ($language === null) {
             return to_route('letters.index');
         }
 
         $script = $scripts->forLanguage($language);
-        // Catch up first, so items waiting on a fallback interval are rescheduled before we pick the next one.
-        $scheduling = $scheduler->catchUp($request->user());
-        $review = $queue->nextReview($request->user(), $script['key'], $mode);
-
-        if ($review === null) {
-            return Inertia::render('letters/quiz', [
-                'scheduling' => $scheduling,
-                'language' => $language,
-                'languageKey' => $script['key'],
-                'mode' => $mode,
-                'counts' => $queue->counts($request->user(), $script['key'], $mode),
-                'prompt' => null,
-                'intervals' => null,
-            ]);
-        }
-
-        $item = $scripts->item($script['key'], $review->item_key);
-        if ($item === null) {
-            // The registry no longer has this key; drop the stale row rather than loop.
-            $review->delete();
-
-            return to_route('letters.quiz', ['language' => $language, 'mode' => $mode]);
-        }
 
         return Inertia::render('letters/quiz', [
-            'scheduling' => $scheduling,
             'language' => $language,
-            'languageKey' => $script['key'],
-            'mode' => $mode,
-            'counts' => $queue->counts($request->user(), $script['key'], $mode),
-            'prompt' => [
-                'review' => [
-                    'id' => $review->id,
-                    'item_key' => $review->item_key,
-                    'type' => $item['type'],
-                    'reps' => $review->reps,
-                ],
-                ...$prompts->forItem($script['key'], $item),
-            ],
-            'intervals' => $scheduler->previewIntervals($review),
+            'prompts' => array_map(
+                fn (array $item) => $prompts->forItem($script['key'], $item),
+                $scripts->items($script['key'], ['letter']),
+            ),
         ]);
     }
 
-    public function store(Request $request, ScriptReview $scriptReview, ReviewScheduler $scheduler): RedirectResponse
+    public function answer(Request $request, ScriptRegistry $scripts, ReviewScheduler $scheduler): RedirectResponse
     {
-        abort_unless($scriptReview->user_id === $request->user()->id, 404);
+        $language = $this->resolveLanguage($request, $scripts, $this->availableLanguages($request, $scripts));
+        abort_if($language === null, 404);
+        $script = $scripts->forLanguage($language);
 
         $validated = $request->validate([
-            'rating' => ['required', Rule::enum(Rating::class)],
-            'reps' => ['required', 'integer'],
+            'item_key' => ['required', 'string', Rule::in($scripts->curriculumKeys($script['key'], ['letter']))],
+            'correct' => ['required', 'boolean'],
             'duration_ms' => ['nullable', 'integer', 'min:0', 'max:3600000'],
-            'language' => ['nullable', 'string', 'max:255'],
-            'mode' => ['nullable', 'string', Rule::in(ScriptStudyQueue::MODES)],
         ]);
 
-        // The item moved on since the page was rendered (double submit, stale tab): don't rate it twice.
-        // ponytail: check-then-write, not atomic; fine for one user, use a conditional UPDATE on reps if requests ever run in parallel.
-        if ((int) $validated['reps'] !== $scriptReview->reps) {
-            return to_route('letters.quiz', [
-                'language' => $validated['language'] ?? null,
-                'mode' => $validated['mode'] ?? 'mixed',
-            ]);
-        }
-
-        $review = $scheduler->review($scriptReview, Rating::from((int) $validated['rating']), $validated['duration_ms'] ?? null);
-        Inertia::flash('creditsEarned', $review['credits']);
-
-        return to_route('letters.quiz', [
-            'language' => $validated['language'] ?? null,
-            'mode' => $validated['mode'] ?? 'mixed',
+        // The quiz shows every letter, not just due ones, so a letter's first answer creates its progress row.
+        $review = $request->user()->scriptReviews()->firstOrCreate([
+            'language_key' => $script['key'],
+            'item_key' => $validated['item_key'],
         ]);
+
+        // There is no rating step: a right pick counts as Good and a miss as Again.
+        $rating = $validated['correct'] ? Rating::Good : Rating::Again;
+        $result = $scheduler->review($review, $rating, $validated['duration_ms'] ?? null);
+        Inertia::flash('creditsEarned', $result['credits']);
+
+        return back();
     }
 
     /**
@@ -188,7 +138,7 @@ class LetterController extends Controller
      */
     private function resolveLanguage(Request $request, ScriptRegistry $scripts, array $languages): ?string
     {
-        $requested = trim((string) $request->query('language', ''));
+        $requested = trim((string) $request->input('language', ''));
         if ($requested !== '' && $scripts->forLanguage($requested) !== null) {
             return $requested;
         }

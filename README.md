@@ -6,7 +6,7 @@ A personal, single-user Anki-style flashcard app. It works for any language. The
 - CSV import with a preview that flags errors and duplicates before anything is saved
 - Spaced-repetition review scheduled by an **RWKV memory model** (the anki-rwkv "Small" model) running in a small local Python service. Again / Hard / Good / Easy, short learning steps, a daily new-card limit per deck, and the next interval shown on each button
 - AI-generated card sections from the Claude API: conjugation tables, plurals, roots, example sentences and more, chosen per language
-- An Arabic letter quiz: letter names and sounds, the four positional forms, non-connecting letters, harakat (including sukun, shadda and tanween), and short vowelled words, all scheduled by the same RWKV model, in one review history with your words
+- An Arabic letter quiz: one button runs through every letter in random order, repeats the ones you missed, and gives you a score. Every answer is logged in the same RWKV review history as your words. The Letters page also shows the four positional forms, non-connecting letters, harakat (including sukun, shadda and tanween) and short vowelled words
 - A reading section: paste or write a passage, or have Claude write a short graded one built on the words in your decks. Tap any word for its romanization and meaning and add it as a card in one step, toggle romanization and translation, and mark passages read
 - Credits: every review and letter-quiz answer earns credits (more for cards you were about to forget), which you spend on real things you want from Settings → Credits
 - An MCP server with OAuth, so a chatbot can manage decks, run vocabulary reviews, run letter quizzes, and hand you passages to read remotely
@@ -75,7 +75,9 @@ word,romanized,translation,part_of_speech
 
 Open **Letters** in the top bar. The alphabet grid shows each letter's four forms (isolated, initial, medial, final). Non-connecting letters (ا د ذ ر ز و) have no distinct initial or medial form.
 
-**Mixed**, **Letters**, **Forms**, **Marks** and **Words** start a quiz. You pick a multiple-choice answer (keys A–D), then rate it Again / Hard / Good / Easy (keys 1–4), the same ratings as vocabulary review. A new-item budget of 8 applies per language per day. Forms unlock after you have reviewed the letter; short words unlock after you have reviewed their letters and the basic vowel marks.
+**Letter quiz** opens the quiz; **Start quiz** begins it. Every letter shows once, in random order, with four sounds to pick from (click or keys A–D). You see right or wrong straight away and it moves on. After the last letter, the ones you missed come back in a repeat round, and again until you get each one right. Then you get your score: letters right first time out of the total, and which ones you missed.
+
+Each answer is logged through the RWKV scheduler like a vocabulary review: a right pick counts as Good, a miss as Again. There is no separate rating step. The marks, forms and words drills (and their unlock rules and daily new-item budget) are still available through the MCP `get-due-letters` tool.
 
 Letter data is static (no seeder). After pulling this change, run `php artisan migrate` so the `script_reviews` tables exist.
 
@@ -93,7 +95,7 @@ After pulling this change, run `php artisan migrate` so the `passages` table exi
 
 ## Credits
 
-Every rating you give, on a word card or a letter-quiz item, earns credits: `1 + 4 × (1 − recall)`, where recall is the RWKV model's chance (0 to 1) that you remembered the item, computed before you answered, so the rating you pick can't change it. A card at 95% recall pays about 1.20 and one at 40% about 3.40. An item's first-ever review, or a review while the scheduler is down, pays a flat 1. A small "+credits" tick shows after each rating, and the MCP `submit-review` / `submit-letter-review` tools return `credits_earned`.
+Every rating you give on a word card, and every letter-quiz answer, earns credits: `1 + 4 × (1 − recall)`, where recall is the RWKV model's chance (0 to 1) that you remembered the item, computed before you answered, so the rating you pick can't change it. A card at 95% recall pays about 1.20 and one at 40% about 3.40. An item's first-ever review, or a review while the scheduler is down, pays a flat 1. A small "+credits" tick shows after each rating or letter answer, and the MCP `submit-review` / `submit-letter-review` tools return `credits_earned`.
 
 **Settings → Credits** shows your balance, a box to spend credits (what you're buying and how many; you can't spend more than you have), your purchase history and your latest earnings.
 
