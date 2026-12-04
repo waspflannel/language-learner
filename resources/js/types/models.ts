@@ -59,7 +59,7 @@ export type LetterForms = {
 /** 0 new, 1 learning, 2 review, 3 relearning (same as CardState). */
 export type ScriptItemState = 0 | 1 | 2 | 3;
 
-export type LetterItemType = 'letter' | 'letter-forms' | 'haraka' | 'word';
+export type LetterItemType = 'letter';
 
 export type LetterItem = {
     key: string;
@@ -68,12 +68,9 @@ export type LetterItem = {
     name: string | null;
     name_romanized: string | null;
     sound: string | null;
-    translation: string | null;
-    romanized: string | null;
     forms: LetterForms | null;
     connects: boolean | null;
     note: string | null;
-    unlocked: boolean;
     state: ScriptItemState | null;
 };
 
@@ -94,8 +91,6 @@ export type LetterQuizPrompt = {
         name: string | null;
         name_romanized: string | null;
         sound: string | null;
-        translation: string | null;
-        romanized: string | null;
     };
 };
 

@@ -33,7 +33,7 @@ class LetterController extends Controller
         $script = $scripts->forLanguage($language);
         $reviews = $queue->reviewsByKey($user, $script['key']);
 
-        $items = array_map(function (array $item) use ($reviews, $queue) {
+        $items = array_map(function (array $item) use ($reviews) {
             $review = $reviews->get($item['key']);
 
             return [
@@ -43,12 +43,9 @@ class LetterController extends Controller
                 'name' => $item['name'],
                 'name_romanized' => $item['name_romanized'],
                 'sound' => $item['sound'],
-                'translation' => $item['translation'],
-                'romanized' => $item['romanized'],
                 'forms' => $item['forms'],
                 'connects' => $item['connects'],
                 'note' => $item['note'],
-                'unlocked' => $queue->isUnlocked($item, $reviews),
                 'state' => $review?->state->value,
             ];
         }, $script['items']);

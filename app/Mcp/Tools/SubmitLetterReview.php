@@ -5,7 +5,6 @@ namespace App\Mcp\Tools;
 use App\Enums\Rating;
 use App\Models\ScriptReview;
 use App\Services\Review\ReviewScheduler;
-use App\Services\Review\ScriptStudyQueue;
 use App\Services\Script\ScriptRegistry;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Mcp\Request;
@@ -22,7 +21,6 @@ class SubmitLetterReview extends Tool
         Request $request,
         ScriptRegistry $scripts,
         ReviewScheduler $scheduler,
-        ScriptStudyQueue $queue,
     ): Response {
         $data = $request->validate([
             'id' => ['nullable', 'integer'],
@@ -49,11 +47,6 @@ class SubmitLetterReview extends Tool
         $item = $scripts->item($review->language_key, $review->item_key);
         if ($item === null) {
             return Response::error("Unknown script item '{$review->item_key}'.");
-        }
-
-        $progress = $queue->reviewsByKey($this->user($request), $review->language_key);
-        if (! $queue->isUnlocked($item, $progress)) {
-            return Response::error('That item is still locked. Learn its letters and marks first.');
         }
 
         ['item' => $review, 'credits' => $credits] = $scheduler->review($review, $rating, $data['duration_ms'] ?? null);

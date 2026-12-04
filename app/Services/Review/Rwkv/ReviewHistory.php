@@ -142,8 +142,8 @@ class ReviewHistory
     }
 
     /**
-     * Naming a letter (letter:ba) and matching its shapes (letter-forms:ba) test the same letter, so they share a
-     * note the way sibling cards do in Anki. Marks and practice words stand alone.
+     * Naming a letter (letter:ba) and an older shape drill (letter-forms:ba) test the same letter, so they share a
+     * note the way sibling cards do in Anki. Historical mark and practice-word logs, if any, stand alone.
      */
     private function letterNote(string $languageKey, string $itemKey): string
     {

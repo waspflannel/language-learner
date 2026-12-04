@@ -5,24 +5,21 @@ namespace App\Services\Script;
 use App\Services\Generation\LanguageRegistry;
 
 /**
- * Which writing-system drills a language offers. Adding a script is one entry
+ * Which letter quiz a language offers. Adding a script is one entry
  * here, after the language itself is listed in LanguageRegistry.
  *
  * @phpstan-type LetterForms array{isolated: string, initial: string, medial: string, final: string}
  * @phpstan-type ScriptItem array{
  *     key: string,
- *     type: 'letter'|'letter-forms'|'haraka'|'word',
+ *     type: 'letter',
  *     glyph: string,
  *     name: ?string,
  *     name_romanized: ?string,
  *     sound: ?string,
  *     choice_label: ?string,
- *     translation: ?string,
- *     romanized: ?string,
  *     forms: ?LetterForms,
  *     connects: ?bool,
- *     note: ?string,
- *     depends_on: list<string>
+ *     note: ?string
  * }
  * @phpstan-type Script array{key: string, name: string, lang: string, items: list<ScriptItem>}
  */
@@ -95,7 +92,7 @@ class ScriptRegistry
     }
 
     /**
-     * Item keys in curriculum order: letters, extra signs, harakat, forms, words.
+     * Item keys in curriculum order: the alphabet, then extra reading signs.
      *
      * @param  list<string>|null  $types
      * @return list<string>
