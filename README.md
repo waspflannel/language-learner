@@ -75,7 +75,7 @@ word,romanized,translation,part_of_speech
 
 Open **Letters** in the top bar. The alphabet grid shows each letter's four forms (isolated, initial, medial, final). Non-connecting letters (ا د ذ ر ز و) have no distinct initial or medial form.
 
-**Letter quiz** opens the quiz; **Start quiz** begins it. Every letter shows once, in random order, with four sounds to pick from (click or keys A–D). You see right or wrong straight away and it moves on. After the last letter, the ones you missed come back in a repeat round, and again until you get each one right. Then you get your score: letters right first time out of the total, and which ones you missed.
+**Letter quiz** opens the quiz; **Start quiz** begins it. Every letter shows once, in random order, with four choices to pick from, each a letter name and its sound such as "Ayn (3)" or "Haa (7, heavy h)" (click or keys A–D). You see right or wrong straight away and it moves on. After the last letter, the ones you missed come back in a repeat round, and again until you get each one right. Then you get your score: letters right first time out of the total, and which ones you missed.
 
 Each answer is logged through the RWKV scheduler like a vocabulary review: a right pick counts as Good, a miss as Again. There is no separate rating step. The marks, forms and words drills (and their unlock rules and daily budget of 8 new items) are still available through the MCP `get-due-letters` tool. The web quiz introduces every letter at once, so the day of your first quiz uses up that budget and MCP adds no new items until the next day.
 

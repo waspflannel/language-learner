@@ -107,7 +107,7 @@ class LetterPrompt
     private function choiceLabel(array $item): string
     {
         return match ($item['type']) {
-            'letter' => $item['sound'] ?? $item['name_romanized'] ?? $item['glyph'],
+            'letter' => $item['choice_label'] ?? $item['sound'] ?? $item['glyph'],
             'letter-forms' => ($item['forms']['isolated'] ?? $item['glyph']).'  '.($item['name_romanized'] ?? ''),
             'haraka' => $item['sound'] ?? $item['name_romanized'] ?? $item['glyph'],
             'word' => $item['romanized'] ?? $item['sound'] ?? $item['glyph'],
