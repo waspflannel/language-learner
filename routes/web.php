@@ -11,3 +11,4 @@ require __DIR__.'/review.php';
 require __DIR__.'/generation.php';
 require __DIR__.'/letters.php';
 require __DIR__.'/reading.php';
+require __DIR__.'/chat.php';

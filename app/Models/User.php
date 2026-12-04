@@ -66,6 +66,14 @@ class User extends Authenticatable implements OAuthenticatable
     }
 
     /**
+     * @return HasMany<ChatSession, $this>
+     */
+    public function chatSessions(): HasMany
+    {
+        return $this->hasMany(ChatSession::class);
+    }
+
+    /**
      * @return HasMany<ScriptReview, $this>
      */
     public function scriptReviews(): HasMany

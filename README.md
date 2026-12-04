@@ -8,6 +8,7 @@ A personal, single-user Anki-style flashcard app. It works for any language. The
 - AI-generated card sections from the Claude API: conjugation tables, plurals, roots, example sentences and more, chosen per language
 - An Arabic letter quiz: one button runs through every letter in random order, repeats the ones you missed, and gives you a score. Every answer is logged in the same RWKV review history as your words. The Letters page also has a reference chart with each letter's four positional forms and the non-connecting letters
 - A reading section: paste or write a passage, or have Claude write a short graded one built on the words in your decks. Tap any word for its romanization and meaning and add it as a card in one step, toggle romanization and translation, and mark passages read
+- Chat: Claude sets up a short role-play scene in your language (romanized), plays the other person, and an English tutor pane answers questions about it on the side
 - Credits: every review and letter-quiz answer earns credits (more for cards you were about to forget), which you spend on real things you want from Settings → Credits
 - An MCP server with OAuth, so a chatbot can manage decks, run vocabulary reviews, run letter quizzes, and hand you passages to read remotely
 
@@ -92,6 +93,12 @@ Open **Reading** in the top bar.
 Matching words to cards ignores vowel marks and tatweel, but it is an exact match otherwise: a word with a prefix like ال or و does not match the bare card. Text only, no audio.
 
 After pulling this change, run `php artisan migrate` so the `passages` table exists. Generate and gloss need `ANTHROPIC_API_KEY`.
+
+## Chat
+
+Open **Chat** in the top bar. Pick a language and level, optionally a situation, and **Start chat**. Claude writes a short scene and the other person's first line. Reply in the **Scenario** pane; ask the **Tutor** pane anything in English (what a word means, how to say something). Target-language text is romanized only. A message is saved only once the AI answers; if a call fails, your text stays in the box with **Try again**. Each chat holds up to 200 messages.
+
+After pulling this change, run `php artisan migrate` so the `chat_sessions` and `chat_messages` tables exist. Chat needs `ANTHROPIC_API_KEY`.
 
 ## Credits
 
