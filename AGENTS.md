@@ -18,6 +18,7 @@ small, single-user Anki-style flashcard app for Jaden. Keep it small.
 | AI sections        | `routes/generation.php`, `App\Services\Generation\*`, `pages/cards/show.tsx`, `components/generated-section.tsx`    |
 | Letter quiz        | `routes/letters.php`, `App\Services\Script\*`, `App\Services\Review\Script*`, `LetterController`, `pages/letters/*` |
 | Reading            | `routes/reading.php`, `App\Services\Reading\*`, `PassageGenerator`, `Passage*Controller`, `pages/reading/*`         |
+| Chat               | `routes/chat.php`, `App\Services\Chat\ChatSessions`, `Chat*Controller`, `pages/chat/*`                              |
 | Credits            | `App\Services\Credits\*`, `Settings\CreditsController`, `pages/settings/credits.tsx`, `components/credit-tick.tsx`  |
 | MCP server         | `routes/ai.php`, `App\Mcp\Servers\LanguageLearnerServer`, `App\Mcp\Tools\*`                                         |
 

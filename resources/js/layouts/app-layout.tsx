@@ -25,7 +25,7 @@ export default function AppLayout({
                     <div className="flex items-center gap-3 sm:gap-6">
                         <Link
                             href="/decks"
-                            className="flex items-center gap-2 rounded-xl"
+                            className="hidden items-center gap-2 rounded-xl sm:flex"
                         >
                             <span className="flex size-10 -rotate-6 items-center justify-center rounded-xl border-2 border-ink bg-sunny text-ink shadow-pop-sm">
                                 <Layers className="size-5" strokeWidth={2.5} />
@@ -36,7 +36,7 @@ export default function AppLayout({
                         </Link>
 
                         {auth.user && (
-                            <nav className="flex items-center gap-2 font-display text-base font-extrabold sm:gap-4 sm:text-lg">
+                            <nav className="flex items-center gap-1 font-display text-base font-extrabold sm:gap-4 sm:text-lg">
                                 <NavLink
                                     href="/decks"
                                     current={isCurrentOrParentUrl('/decks')}
@@ -50,6 +50,12 @@ export default function AppLayout({
                                     Reading
                                 </NavLink>
                                 <NavLink
+                                    href="/chat"
+                                    current={isCurrentOrParentUrl('/chat')}
+                                >
+                                    Chat
+                                </NavLink>
+                                <NavLink
                                     href="/letters"
                                     current={isCurrentOrParentUrl('/letters')}
                                 >
@@ -60,7 +66,7 @@ export default function AppLayout({
                     </div>
 
                     {auth.user && (
-                        <nav className="font-display text-lg font-extrabold">
+                        <nav className="font-display text-base font-extrabold sm:text-lg">
                             <NavLink
                                 href="/settings/study"
                                 current={isCurrentOrParentUrl('/settings')}

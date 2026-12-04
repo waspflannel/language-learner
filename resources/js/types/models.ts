@@ -157,3 +157,29 @@ export type CreditPurchase = {
 export type CreditEarning = CreditPurchase & {
     recall_before: number | null;
 };
+
+export type ChatLevel = 'beginner' | 'intermediate';
+
+export type ChatSummary = {
+    id: number;
+    title: string;
+    language: string;
+    level: ChatLevel;
+    updated_at: string | null;
+    excerpt: string;
+    message_count: number;
+};
+
+export type ChatMessage = {
+    id: number;
+    role: 'user' | 'assistant';
+    content: string;
+};
+
+export type ChatSession = Omit<ChatSummary, 'excerpt' | 'message_count'> & {
+    setting: string;
+    user_role: string;
+    partner_role: string;
+    scenario: ChatMessage[];
+    tutor: ChatMessage[];
+};

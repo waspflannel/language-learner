@@ -35,7 +35,7 @@ Copy is sentence case. No all-caps labels. Buttons say what happens.
 
 `AppLayout` is a chunky top bar, content in `max-w-5xl`, quiz/review columns in `max-w-2xl`. Left-aligned. Mobile first, down to 375px. Do not add a sidebar or a marketing hero.
 
-Primary navigation in the top bar: Decks, Reading, Letters. The current section is visually marked.
+Primary navigation in the top bar: Decks, Reading, Chat, Letters. The current section is visually marked.
 
 ## Signature moves
 
@@ -49,6 +49,7 @@ One feedback moment is enough (a reveal). Animate only `transform` / `opacity`, 
 
 ## Changelog
 
+- 2026-12-04: Added Chat: a scenario pane and a tutor pane side by side on desktop, switched with two tabs on a phone. Chat joins the top bar; below `sm` the logo hides so the four links and Settings fit at 375px.
 - 2026-12-04: Letters is a reference chart plus the letter quiz. Removed practice words, vowel-mark and form drills, and unlock rules from the web UI and the MCP letter tools.
 - 2026-12-03: Simplified the letter quiz to one "Start quiz" button: every letter once in random order, missed letters repeated until right, then a score. Removed the mode buttons, count pills, scheduler banner and rating buttons from the letter screens.
 - 2026-12-03: Added Settings → Credits (balance sticker, spend box, purchase history, recent earnings) and the "+credits" tick after each review and letter-quiz rating.
