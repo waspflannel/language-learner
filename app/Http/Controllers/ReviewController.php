@@ -49,7 +49,8 @@ class ReviewController extends Controller
             return to_route('review.show', $card->deck_id);
         }
 
-        $scheduler->review($card, Rating::from((int) $validated['rating']), $validated['duration_ms'] ?? null);
+        $review = $scheduler->review($card, Rating::from((int) $validated['rating']), $validated['duration_ms'] ?? null);
+        Inertia::flash('creditsEarned', $review['credits']);
 
         return to_route('review.show', $card->deck_id);
     }

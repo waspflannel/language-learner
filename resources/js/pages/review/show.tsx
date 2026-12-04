@@ -2,6 +2,7 @@ import { Head, Link, router } from '@inertiajs/react';
 import { ArrowLeft, PartyPopper } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { GeneratedSectionView } from '@/components/generated-section';
+import { CreditTick } from '@/components/credit-tick';
 import { RatingButtons } from '@/components/rating-buttons';
 import { SchedulerBanner } from '@/components/scheduler-banner';
 import { TargetText } from '@/components/target-text';
@@ -55,6 +56,7 @@ export default function ReviewShow({
                 </header>
 
                 <SchedulerBanner status={scheduling} />
+                <CreditTick />
 
                 {card && intervals ? (
                     // Keyed by card so the revealed state resets for every new card.

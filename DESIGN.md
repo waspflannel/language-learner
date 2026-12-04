@@ -49,6 +49,7 @@ One feedback moment is enough (a reveal). Animate only `transform` / `opacity`, 
 
 ## Changelog
 
+- 2026-12-03: Added Settings → Credits (balance sticker, spend box, purchase history, recent earnings) and the "+credits" tick after each review and letter-quiz rating.
 - 2026-11-24: Added Reading to the top bar and the reader's tappable-word signature.
 - 2026-11-22: Documented the existing sticker tokens, added the letter-quiz four-form strip as a signature move, and added Noto Naskh Arabic for those forms.
 
@@ -73,33 +74,35 @@ An Android home-screen widget that shows the next due card, or a "pick up where 
 - Scheduling stays on the server (RWKV), same as the passive card trigger.
 - Status: future feature idea only. Do not build yet.
 
-### Credit economy / reward system (approved idea, 2026-12-03)
+### Credit economy / reward system (approved idea, 2026-12-03; core shipped 2026-12-03)
+
+**Shipped:** `recall_before` is saved on every review log; each word or letter review pays `1 + 4 * (1 - recall_before)` credits (flat 1 when there is no recall score) into a signed `credit_ledger` (`App\Services\Credits\CreditLedger`); Settings → Credits shows the balance, the manual spend box and purchase history; review and letter-quiz screens show a small "+credits" tick. The reverse-casino techniques and the session engine below are still ideas only.
 
 Jaden earns credits by reviewing cards and spends them on things he actually wants to buy (for example, Google AI Pro), so grinding cards feels like earning toward a real purchase rather than collecting abstract points.
 
-- Units: shown as dollars or plain credits; either is fine.
+- Units: plain credits with 2 decimals (shipped).
 - Earning: base 1 credit per card review, plus a difficulty bonus so the value reflects effort. Easy one-shot cards (he knows the word immediately) are worth less, harder cards are worth more.
 - Difficulty bonus: derived from the RWKV scheduler's recall probability (`recall_before`, 0 to 1), which the model computes before he answers, so the rating he picks can't game it. Low recall means a harder card and a bigger bonus. Example formula: `credits = 1 + k * (1 - recall_before)`; with k = 4, 95% recall earns about 1.2 credits and 40% recall earns about 3.4.
 - First-ever reviews have no recall score yet and earn the flat 1 credit.
-- Prerequisite: the app receives `recall_before` from the sidecar's `/commit` (`RwkvClient::commit`) but `ReviewScheduler` currently discards it. Persisting it on each review log is required before credits can be computed.
-- Redemption: a simple manual subtract box on the Settings page, not a separate store page. He types what he's buying and the amount, and it is subtracted from the balance.
-- Purchase history: every subtraction is saved to a purchase history log (what, amount, when).
+- Prerequisite (shipped): `ReviewScheduler` now persists the `recall_before` that the sidecar's `/commit` returns on each review log.
+- Redemption (shipped): a simple manual subtract box on Settings → Credits, not a separate store page. He types what he's buying and the amount, and it is subtracted from the balance.
+- Purchase history (shipped): every subtraction is saved to a purchase history log (what, amount, when).
 - Rewards are real purchases he picks, not in-app badges.
 
 #### Reverse casino techniques (ideas only, not to build yet)
 
 Same psychological levers casinos use to keep people playing, flipped so the player earns credits (and learns) instead of losing money.
 
-| Casino technique | Reverse casino version |
-| --- | --- |
-| Variable rewards (unpredictable payouts) | Occasional surprise bonus multipliers on a review, on top of the predictable base + difficulty credits |
-| Near-miss effect ("almost won") | Show how close he is to the next goal ("0.6 credits from Google AI Pro") and to the next streak tier, so stopping feels like quitting just short |
-| Escalating small wins / every spin "pays" | Every review pays something, with a combo multiplier that climbs during an unbroken session |
-| Sensory feedback (lights, coin sounds) | Credit counter tick-up animation, a coin sound, and Android haptics on each answer; one feedback moment, under ~300ms, respecting reduced motion |
-| Time distortion (no clocks or windows) | Review flows card to card with no stop screens and no clock in the session view |
-| No cash-out prompts / friction to leave | The end-of-session screen offers "one more card" first; cashing out credits stays easy, since spending them is the reward |
-| Ambient design (warm, immersive, chips abstract money) | The sticker-workbook look with sunny celebration accents; credits can show as dollars toward a named goal so earning feels real |
-| Loss chasing ("win it back") | Comeback bonus for re-learning a lapsed card, so a miss becomes a chance to earn more |
+| Casino technique                                       | Reverse casino version                                                                                                                           |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Variable rewards (unpredictable payouts)               | Occasional surprise bonus multipliers on a review, on top of the predictable base + difficulty credits                                           |
+| Near-miss effect ("almost won")                        | Show how close he is to the next goal ("0.6 credits from Google AI Pro") and to the next streak tier, so stopping feels like quitting just short |
+| Escalating small wins / every spin "pays"              | Every review pays something, with a combo multiplier that climbs during an unbroken session                                                      |
+| Sensory feedback (lights, coin sounds)                 | Credit counter tick-up animation, a coin sound, and Android haptics on each answer; one feedback moment, under ~300ms, respecting reduced motion |
+| Time distortion (no clocks or windows)                 | Review flows card to card with no stop screens and no clock in the session view                                                                  |
+| No cash-out prompts / friction to leave                | The end-of-session screen offers "one more card" first; cashing out credits stays easy, since spending them is the reward                        |
+| Ambient design (warm, immersive, chips abstract money) | The sticker-workbook look with sunny celebration accents; credits can show as dollars toward a named goal so earning feels real                  |
+| Loss chasing ("win it back")                           | Comeback bonus for re-learning a lapsed card, so a miss becomes a chance to earn more                                                            |
 
 - Status: future feature idea only. Do not build yet.
 
@@ -120,9 +123,9 @@ Sketch of the architecture:
 1. **Scheduler (unchanged).** `ReviewScheduler::review()` commits the answer to the sidecar as today. The only change is persisting `recall_before` on each review log (already the credit-economy prerequisite) and returning it with the result.
 2. **Review-recorded event.** After the review transaction, fire one event carrying the review log: rating, state before, lapses, `recall_before`, timestamp.
 3. **Session engine (new Laravel service).** Listens to that event and owns all game state:
-   - `review_sessions`: start, last answer time, current combo, cards answered. A session ends after a gap (e.g. 10 minutes idle).
-   - Payout rules run in order: base 1 credit, difficulty bonus from `recall_before`, combo multiplier, random surprise multiplier, comeback bonus when the card was relearning after a lapse.
-   - Goals/quests ("5 more cards to unlock") are simple rules checked after each review.
+    - `review_sessions`: start, last answer time, current combo, cards answered. A session ends after a gap (e.g. 10 minutes idle).
+    - Payout rules run in order: base 1 credit, difficulty bonus from `recall_before`, combo multiplier, random surprise multiplier, comeback bonus when the card was relearning after a lapse.
+    - Goals/quests ("5 more cards to unlock") are simple rules checked after each review.
 4. **Credit ledger.** One `credit_ledger` table with earn rows (review id, amount, breakdown of which rules fired) and spend rows from the Settings subtract box. The balance is the sum; purchase history is the spend rows.
 5. **Clients.** The review response (web, and later the Android API) includes the payout breakdown, the combo, and any goal progress, so the UI can show the tick-up, the pop-up, and the near-miss line.
 

@@ -8,6 +8,7 @@ A personal, single-user Anki-style flashcard app. It works for any language. The
 - AI-generated card sections from the Claude API: conjugation tables, plurals, roots, example sentences and more, chosen per language
 - An Arabic letter quiz: letter names and sounds, the four positional forms, non-connecting letters, harakat (including sukun, shadda and tanween), and short vowelled words, all scheduled by the same RWKV model, in one review history with your words
 - A reading section: paste or write a passage, or have Claude write a short graded one built on the words in your decks. Tap any word for its romanization and meaning and add it as a card in one step, toggle romanization and translation, and mark passages read
+- Credits: every review and letter-quiz answer earns credits (more for cards you were about to forget), which you spend on real things you want from Settings → Credits
 - An MCP server with OAuth, so a chatbot can manage decks, run vocabulary reviews, run letter quizzes, and hand you passages to read remotely
 
 Stack: Laravel 13, SQLite, Inertia 3 + React 19 + TypeScript + Tailwind 4, Passport and `laravel/mcp` for the MCP server. It is a local single-user app: there is no login page, and every visit is signed in as the one user in the database.
@@ -90,6 +91,16 @@ Matching words to cards ignores vowel marks and tatweel, but it is an exact matc
 
 After pulling this change, run `php artisan migrate` so the `passages` table exists. Generate and gloss need `ANTHROPIC_API_KEY`.
 
+## Credits
+
+Every rating you give, on a word card or a letter-quiz item, earns credits: `1 + 4 × (1 − recall)`, where recall is the RWKV model's chance (0 to 1) that you remembered the item, computed before you answered, so the rating you pick can't change it. A card at 95% recall pays about 1.20 and one at 40% about 3.40. An item's first-ever review, or a review while the scheduler is down, pays a flat 1. A small "+credits" tick shows after each rating, and the MCP `submit-review` / `submit-letter-review` tools return `credits_earned`.
+
+**Settings → Credits** shows your balance, a box to spend credits (what you're buying and how many; you can't spend more than you have), your purchase history and your latest earnings.
+
+Credits live in one `credit_ledger` table: earn rows are positive, spend rows negative, and the balance is the sum. Earned credits stay earned after `app:reset-scheduling --wipe-history`.
+
+After pulling this change, run `php artisan migrate` so the `credit_ledger` table and the `recall_before` columns exist. Reviews made before it earn nothing retroactively.
+
 ## AI sections
 
 On a card's page, pick one or more sections and click **Generate**. Each result is saved, so it is generated once; **Regenerate** replaces it. Which sections you can pick depends on the deck's language and the card's part of speech (`app/Services/Generation/LanguageRegistry.php`):
@@ -128,13 +139,13 @@ Once you know the bot's callback domain, set `MCP_REDIRECT_DOMAINS` so no other 
 | `delete-card`          | Delete a card                                                                    |
 | `import-csv`           | Import CSV text into a deck; returns counts and the rows with errors             |
 | `get-due-cards`        | Cards due now, with the next interval for each rating                            |
-| `submit-review`        | Rate a card again / hard / good / easy (or 1–4)                                  |
+| `submit-review`        | Rate a card again / hard / good / easy (or 1–4); returns the credits it earned   |
 | `generate-section`     | Generate an AI section for a card                                                |
 | `get-card`             | A card with its scheduling state, generated sections and available section types |
 | `deck-stats`           | Totals, counts by state, due counts and recent review activity                   |
 | `list-script`          | Alphabet, marks and practice words for a language, plus your progress            |
 | `get-due-letters`      | Letter-quiz items due now (modes: mixed, letters, forms, marks, words)           |
-| `submit-letter-review` | Rate a letter-quiz item again / hard / good / easy (or 1-4)                      |
+| `submit-letter-review` | Rate a letter-quiz item again / hard / good / easy (or 1-4); returns credits     |
 | `list-passages`        | Your reading passages, with read state and how many words are not cards yet      |
 | `create-passage`       | Save a passage someone wrote; `gloss: true` romanizes and translates each word   |
 | `generate-passage`     | Have the AI write a graded passage built on your cards, already glossed          |

@@ -72,4 +72,12 @@ class User extends Authenticatable implements OAuthenticatable
     {
         return $this->hasMany(ScriptReview::class);
     }
+
+    /**
+     * @return HasMany<CreditEntry, $this>
+     */
+    public function creditEntries(): HasMany
+    {
+        return $this->hasMany(CreditEntry::class);
+    }
 }

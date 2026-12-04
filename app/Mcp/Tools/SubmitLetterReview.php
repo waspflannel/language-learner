@@ -13,7 +13,7 @@ use Laravel\Mcp\Response;
 use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Tool;
 
-#[Description('Record a letter-quiz review and reschedule the item with the RWKV scheduler (one shared history with word cards). Identify the item with `id` (from a previously saved review) or with `language` plus `item_key` (for a new item whose id was null). rating: "again", "hard", "good", or "easy", or 1-4. Pass duration_ms (time to answer) when you know it.')]
+#[Description('Record a letter-quiz review and reschedule the item with the RWKV scheduler (one shared history with word cards). Identify the item with `id` (from a previously saved review) or with `language` plus `item_key` (for a new item whose id was null). rating: "again", "hard", "good", or "easy", or 1-4. Pass duration_ms (time to answer) when you know it. credits_earned is how many credits this review added to the balance.')]
 class SubmitLetterReview extends Tool
 {
     use InteractsWithOwnedRecords;
@@ -56,7 +56,7 @@ class SubmitLetterReview extends Tool
             return Response::error('That item is still locked. Learn its letters and marks first.');
         }
 
-        $review = $scheduler->review($review, $rating, $data['duration_ms'] ?? null);
+        ['item' => $review, 'credits' => $credits] = $scheduler->review($review, $rating, $data['duration_ms'] ?? null);
 
         return Response::json([
             'rating' => strtolower($rating->name),
@@ -68,6 +68,7 @@ class SubmitLetterReview extends Tool
             'reps' => $review->reps,
             'lapses' => $review->lapses,
             'needs_reschedule' => $review->needs_reschedule,
+            'credits_earned' => $credits,
         ]);
     }
 
