@@ -16,6 +16,7 @@ use App\Services\Generation\LanguageRegistry;
  *     name: ?string,
  *     name_romanized: ?string,
  *     sound: ?string,
+ *     choice_label: ?string,
  *     translation: ?string,
  *     romanized: ?string,
  *     forms: ?LetterForms,
