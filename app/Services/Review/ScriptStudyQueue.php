@@ -16,9 +16,6 @@ use Illuminate\Support\Collection;
  */
 class ScriptStudyQueue
 {
-    /** Same "learn ahead" window as vocabulary reviews. */
-    private const LEARN_AHEAD_MINUTES = 20;
-
     /** New script items introduced per language per day. */
     private const NEW_PER_DAY = 8;
 
@@ -41,27 +38,6 @@ class ScriptStudyQueue
     public function typesForMode(string $mode): ?array
     {
         return self::TYPES[$mode] ?? null;
-    }
-
-    /**
-     * Next item to drill, or null when done for now. Creates a ScriptReview row
-     * when introducing a brand-new curriculum item so the quiz has an id to rate.
-     */
-    public function nextReview(User $user, string $languageKey, string $mode = 'mixed'): ?ScriptReview
-    {
-        $types = $this->typesForMode($mode);
-        if ($types === null) {
-            return null;
-        }
-
-        return $this->learningDue($user, $languageKey, $types)->first()
-            ?? $this->reviewDue($user, $languageKey, $types)->first()
-            ?? ($this->remainingNewBudget($user, $languageKey) > 0
-                ? $this->nextNew($user, $languageKey, $types)
-                : null)
-            ?? $this->learning($user, $languageKey, $types)
-                ->where('due_at', '<=', now()->addMinutes(self::LEARN_AHEAD_MINUTES))
-                ->first();
     }
 
     /**
@@ -123,29 +99,6 @@ class ScriptStudyQueue
             ->count();
 
         return max(0, self::NEW_PER_DAY - $introducedToday);
-    }
-
-    /**
-     * @param  list<string>  $types
-     */
-    private function nextNew(User $user, string $languageKey, array $types): ?ScriptReview
-    {
-        $upcoming = $this->upcomingNew($user, $languageKey, $types, 1)->first();
-        if ($upcoming === null) {
-            return null;
-        }
-
-        if ($upcoming->exists) {
-            return $upcoming;
-        }
-
-        return $user->scriptReviews()->firstOrCreate(
-            [
-                'language_key' => $languageKey,
-                'item_key' => $upcoming->item_key,
-            ],
-            ['language_key' => $languageKey, 'item_key' => $upcoming->item_key],
-        );
     }
 
     /**

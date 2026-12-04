@@ -103,6 +103,8 @@ class LetterController extends Controller
         ]);
 
         // There is no rating step: a right pick counts as Good and a miss as Again.
+        // ponytail: every posted answer earns credits, with no replay guard; fine for one local user scoring
+        // their own quiz. Add a cooldown on last_reviewed_at before the app is ever exposed to other users.
         $rating = $validated['correct'] ? Rating::Good : Rating::Again;
         $result = $scheduler->review($review, $rating, $validated['duration_ms'] ?? null);
         Inertia::flash('creditsEarned', $result['credits']);

@@ -64,7 +64,7 @@ export default function LetterQuiz({ language, prompts }: Props) {
                 </header>
 
                 {run === null && (
-                    <StartSticker count={prompts.length} onStart={start} />
+                    <StartSticker prompts={prompts} onStart={start} />
                 )}
                 {run && current && (
                     <QuestionCard
@@ -149,26 +149,27 @@ function ProgressPill({ run }: { run: Run }) {
 }
 
 function StartSticker({
-    count,
+    prompts,
     onStart,
 }: {
-    count: number;
+    prompts: LetterQuizPrompt[];
     onStart: () => void;
 }) {
     return (
         <div className="flex flex-col items-center gap-5 sticker px-6 py-12 text-center">
-            <TargetText
-                lang="ar"
-                className="text-6xl leading-none font-extrabold sm:text-7xl"
-            >
-                ا ب ت
+            <TargetText className="text-6xl leading-none font-extrabold sm:text-7xl">
+                {/* The first few letters in curriculum order, as a taste of the script. */}
+                {prompts
+                    .slice(0, 3)
+                    .map((prompt) => prompt.stem)
+                    .join(' ')}
             </TargetText>
             <h1 className="font-display text-4xl font-extrabold">
                 Letter quiz
             </h1>
             <p className="max-w-sm text-lg font-semibold text-muted-foreground">
-                All {count} letters, one at a time, in random order. Missed ones
-                come back at the end.
+                All {prompts.length} letters, one at a time, in random order.
+                Missed ones come back at the end.
             </p>
             <Button size="lg" onClick={onStart} autoFocus>
                 Start quiz
@@ -248,10 +249,7 @@ function QuestionCard({
                 <p className="font-display text-xl font-extrabold">
                     {prompt.question}
                 </p>
-                <TargetText
-                    lang="ar"
-                    className="text-8xl leading-none font-extrabold"
-                >
+                <TargetText className="text-8xl leading-none font-extrabold">
                     {prompt.stem}
                 </TargetText>
                 <p
@@ -346,10 +344,7 @@ function ScoreSticker({
                                 key={prompt.correct_key}
                                 className="flex min-w-20 flex-col items-center gap-1 rounded-2xl border-[3px] border-ink bg-card px-3 py-2 text-card-foreground shadow-pop-sm"
                             >
-                                <TargetText
-                                    lang="ar"
-                                    className="text-3xl leading-none font-extrabold"
-                                >
+                                <TargetText className="text-3xl leading-none font-extrabold">
                                     {prompt.stem}
                                 </TargetText>
                                 <span className="text-sm font-bold">
