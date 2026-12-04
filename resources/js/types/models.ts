@@ -77,22 +77,12 @@ export type LetterItem = {
     state: ScriptItemState | null;
 };
 
-export type LetterCounts = { new: number; learning: number; review: number };
-
-export type LetterQuizMode = 'mixed' | 'letters' | 'forms' | 'marks' | 'words';
-
 export type LetterQuizChoice = {
     key: string;
     label: string;
 };
 
 export type LetterQuizPrompt = {
-    review: {
-        id: number;
-        item_key: string;
-        type: LetterItemType;
-        reps: number;
-    };
     question: string;
     stem: string;
     forms: LetterForms | null;

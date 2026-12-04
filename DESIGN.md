@@ -40,7 +40,7 @@ Primary navigation in the top bar: Decks, Reading, Letters. The current section 
 ## Signature moves
 
 1. **Stickers + hard shadows** (already shipped) — the app's overall signature.
-2. **Letter quiz: the four-form strip** — a giant glyph on a sticker, with isolated / initial / medial / final shown as a family. Non-connectors visually explain why two cells match. Everything else on the quiz stays quiet.
+2. **Letters: the four-form strip** — a giant glyph on a sticker, with isolated / initial / medial / final shown as a family. Non-connectors visually explain why two cells match. It lives on the Letters study page. The quiz itself stays quiet: a "Start quiz" sticker, then one giant glyph and four chunky choices (mint for right, coral for a miss, a sky or coral progress pill for the first pass or a repeat round), then a sunny score sticker listing the missed letters.
 3. **Reader: every word is a button** — the passage is large target text (`text-3xl` / `text-4xl`) in a sticker, laid out word by word so each word is tappable and can carry its romanization underneath (interlinear). Words that are already cards get a mint underline; words a generated passage introduces get a sunny highlight; everything else stays plain so the text reads cleanly. Tapping opens a sticker panel pinned to the bottom of the screen (thumb reach on phones) with the meaning and "Add to a deck".
 
 ## Motion
@@ -49,6 +49,7 @@ One feedback moment is enough (a reveal). Animate only `transform` / `opacity`, 
 
 ## Changelog
 
+- 2026-12-03: Simplified the letter quiz to one "Start quiz" button: every letter once in random order, missed letters repeated until right, then a score. Removed the mode buttons, count pills, scheduler banner and rating buttons from the letter screens.
 - 2026-12-03: Added Settings → Credits (balance sticker, spend box, purchase history, recent earnings) and the "+credits" tick after each review and letter-quiz rating.
 - 2026-11-24: Added Reading to the top bar and the reader's tappable-word signature.
 - 2026-11-22: Documented the existing sticker tokens, added the letter-quiz four-form strip as a signature move, and added Noto Naskh Arabic for those forms.

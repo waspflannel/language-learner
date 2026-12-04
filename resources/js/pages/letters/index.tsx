@@ -4,15 +4,7 @@ import { LetterFormStrip } from '@/components/letter-forms';
 import { TargetText } from '@/components/target-text';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-import type { LetterCounts, LetterItem, LetterQuizMode } from '@/types/models';
-
-const MODE_LABELS: Record<LetterQuizMode, string> = {
-    mixed: 'Mixed',
-    letters: 'Letters',
-    forms: 'Forms',
-    marks: 'Marks',
-    words: 'Words',
-};
+import type { LetterItem } from '@/types/models';
 
 const STATE_COLORS: Record<number, string> = {
     0: 'bg-sky',
@@ -26,17 +18,9 @@ type Props = {
     languageKey: string | null;
     languages: string[];
     items: LetterItem[];
-    counts: LetterCounts;
-    modes: LetterQuizMode[];
 };
 
-export default function LettersIndex({
-    language,
-    languages,
-    items,
-    counts,
-    modes,
-}: Props) {
+export default function LettersIndex({ language, languages, items }: Props) {
     const letters = items.filter((item) => item.type === 'letter');
     const marks = items.filter((item) => item.type === 'haraka');
     const words = items.filter((item) => item.type === 'word');
@@ -103,7 +87,6 @@ export default function LettersIndex({
                         </p>
                     )}
                 </div>
-                <CountPills counts={counts} />
             </div>
 
             {language === null ? (
@@ -118,28 +101,18 @@ export default function LettersIndex({
                 </div>
             ) : (
                 <div className="space-y-10">
-                    <div className="flex flex-col gap-3 sticker p-5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+                    <div className="flex flex-col gap-3 sticker p-5 sm:flex-row sm:items-center sm:justify-between">
                         <p className="font-semibold text-muted-foreground">
-                            Review due letters, or drill one skill at a time.
+                            Every letter once, in random order. Missed ones come
+                            back until you get them.
                         </p>
-                        <div className="flex flex-wrap gap-2">
-                            {modes.map((mode) => (
-                                <Button
-                                    key={mode}
-                                    asChild
-                                    size="lg"
-                                    variant={
-                                        mode === 'mixed' ? 'default' : 'outline'
-                                    }
-                                >
-                                    <Link
-                                        href={`/letters/quiz?language=${encodeURIComponent(language)}&mode=${mode}`}
-                                    >
-                                        {MODE_LABELS[mode]}
-                                    </Link>
-                                </Button>
-                            ))}
-                        </div>
+                        <Button asChild size="lg">
+                            <Link
+                                href={`/letters/quiz?language=${encodeURIComponent(language)}`}
+                            >
+                                Letter quiz
+                            </Link>
+                        </Button>
                     </div>
 
                     {selected && selected.forms && (
@@ -378,29 +351,5 @@ function StateKey() {
                 </li>
             ))}
         </ul>
-    );
-}
-
-function CountPills({ counts }: { counts: LetterCounts }) {
-    const pills = [
-        { label: 'new', value: counts.new, color: 'bg-sky' },
-        { label: 'learning', value: counts.learning, color: 'bg-coral' },
-        { label: 'due', value: counts.review, color: 'bg-mint' },
-    ];
-
-    return (
-        <div className="flex flex-wrap gap-2">
-            {pills.map(({ label, value, color }) => (
-                <span
-                    key={label}
-                    className={cn(
-                        'rounded-full border-2 border-ink px-2.5 py-1 text-sm font-extrabold whitespace-nowrap text-ink shadow-pop-sm',
-                        color,
-                    )}
-                >
-                    {value} <span className="font-bold">{label}</span>
-                </span>
-            ))}
-        </div>
     );
 }

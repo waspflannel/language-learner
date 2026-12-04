@@ -1,51 +1,55 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { ArrowLeft, PartyPopper } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { LetterFormStrip } from '@/components/letter-forms';
 import { CreditTick } from '@/components/credit-tick';
-import { RatingButtons } from '@/components/rating-buttons';
-import { SchedulerBanner } from '@/components/scheduler-banner';
 import { TargetText } from '@/components/target-text';
 import { Button } from '@/components/ui/button';
 import { useAnswerTimer } from '@/hooks/use-answer-timer';
 import { cn } from '@/lib/utils';
-import type {
-    LetterCounts,
-    LetterQuizMode,
-    LetterQuizPrompt,
-    Rating,
-    SchedulingStatus,
-} from '@/types/models';
+import { store as storeAnswer } from '@/routes/letters/answers';
+import type { LetterQuizPrompt } from '@/types/models';
 
-const MODE_LABELS: Record<LetterQuizMode, string> = {
-    mixed: 'Mixed',
-    letters: 'Letters',
-    forms: 'Forms',
-    marks: 'Marks',
-    words: 'Words',
-};
+const CHOICE_KEYS = ['A', 'B', 'C', 'D'];
+
+/** Long enough to see the right answer after a miss, short enough to keep the run moving. */
+const NEXT_DELAY_MS = { right: 700, wrong: 1800 };
 
 type Props = {
-    scheduling: SchedulingStatus;
     language: string;
-    languageKey: string;
-    mode: LetterQuizMode;
-    counts: LetterCounts;
-    prompt: LetterQuizPrompt | null;
-    intervals: Record<Rating, string> | null;
+    prompts: LetterQuizPrompt[];
 };
 
-export default function LetterQuiz({
-    scheduling,
-    language,
-    mode,
-    counts,
-    prompt,
-    intervals,
-}: Props) {
+/**
+ * One run through the alphabet. Round 1 shows every letter; each later round repeats the letters missed in the
+ * round before, until a round has no misses.
+ */
+type Run = {
+    round: number;
+    queue: LetterQuizPrompt[];
+    position: number;
+    missed: LetterQuizPrompt[];
+    firstPassMissed: LetterQuizPrompt[];
+    total: number;
+};
+
+export default function LetterQuiz({ language, prompts }: Props) {
+    const [run, setRun] = useState<Run | null>(null);
+    const current = run?.queue[run.position] ?? null;
+
+    const start = () =>
+        setRun({
+            round: 1,
+            queue: shuffledRound(prompts),
+            position: 0,
+            missed: [],
+            firstPassMissed: [],
+            total: prompts.length,
+        });
+
     return (
         <>
-            <Head title={`Letter quiz · ${MODE_LABELS[mode]}`} />
+            <Head title="Letter quiz" />
+            <CreditTick />
 
             <div className="mx-auto flex max-w-2xl flex-col gap-6">
                 <header className="flex flex-wrap items-center justify-between gap-3">
@@ -56,30 +60,27 @@ export default function LetterQuiz({
                         <ArrowLeft className="size-6" strokeWidth={3} />
                         Letters
                     </Link>
-                    <div className="flex flex-wrap items-center gap-2">
-                        <span className="rounded-full border-2 border-ink bg-card px-2.5 py-1 text-sm font-extrabold shadow-pop-sm">
-                            {MODE_LABELS[mode]}
-                        </span>
-                        <CountPills counts={counts} />
-                    </div>
+                    {run && current && <ProgressPill run={run} />}
                 </header>
 
-                <SchedulerBanner status={scheduling} />
-                <CreditTick />
-
-                {prompt && intervals ? (
-                    <QuizCard
-                        key={prompt.review.id}
+                {run === null && (
+                    <StartSticker prompts={prompts} onStart={start} />
+                )}
+                {run && current && (
+                    <QuestionCard
+                        key={`${run.round}:${current.correct_key}`}
                         language={language}
-                        mode={mode}
-                        prompt={prompt}
-                        intervals={intervals}
+                        prompt={current}
+                        onNext={(correct) =>
+                            setRun((run) => run && nextStep(run, correct))
+                        }
                     />
-                ) : (
-                    <DoneSticker
+                )}
+                {run && !current && (
+                    <ScoreSticker
+                        run={run}
                         language={language}
-                        mode={mode}
-                        counts={counts}
+                        onRestart={start}
                     />
                 )}
             </div>
@@ -87,71 +88,153 @@ export default function LetterQuiz({
     );
 }
 
-function QuizCard({
+/** Move past the current letter, opening a repeat round of this round's misses when the round ends. */
+function nextStep(run: Run, correct: boolean): Run {
+    const current = run.queue[run.position];
+    const missed = correct ? run.missed : [...run.missed, current];
+    const firstPassMissed =
+        run.round === 1 && !correct
+            ? [...run.firstPassMissed, current]
+            : run.firstPassMissed;
+
+    if (run.position + 1 < run.queue.length || missed.length === 0) {
+        return { ...run, position: run.position + 1, missed, firstPassMissed };
+    }
+
+    return {
+        ...run,
+        round: run.round + 1,
+        queue: shuffledRound(missed),
+        position: 0,
+        missed: [],
+        firstPassMissed,
+    };
+}
+
+/** Random letter order, and the choices reshuffled too so a repeat can't be answered by position. */
+function shuffledRound(prompts: LetterQuizPrompt[]): LetterQuizPrompt[] {
+    return shuffled(prompts).map((prompt) => ({
+        ...prompt,
+        choices: shuffled(prompt.choices),
+    }));
+}
+
+function shuffled<T>(items: T[]): T[] {
+    const copy = [...items];
+
+    for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+    }
+
+    return copy;
+}
+
+function ProgressPill({ run }: { run: Run }) {
+    const label =
+        run.round === 1
+            ? `${run.position + 1} of ${run.queue.length}`
+            : `Repeat · ${run.position + 1} of ${run.queue.length}`;
+
+    return (
+        <span
+            className={cn(
+                'rounded-full border-2 border-ink px-3 py-1 text-sm font-extrabold whitespace-nowrap text-ink tabular-nums shadow-pop-sm',
+                run.round === 1 ? 'bg-sky' : 'bg-coral',
+            )}
+        >
+            {label}
+        </span>
+    );
+}
+
+function StartSticker({
+    prompts,
+    onStart,
+}: {
+    prompts: LetterQuizPrompt[];
+    onStart: () => void;
+}) {
+    return (
+        <div className="flex flex-col items-center gap-5 sticker px-6 py-12 text-center">
+            <TargetText className="text-6xl leading-none font-extrabold sm:text-7xl">
+                {/* The first few letters in curriculum order, as a taste of the script. */}
+                {prompts
+                    .slice(0, 3)
+                    .map((prompt) => prompt.stem)
+                    .join(' ')}
+            </TargetText>
+            <h1 className="font-display text-4xl font-extrabold">
+                Letter quiz
+            </h1>
+            <p className="max-w-sm text-lg font-semibold text-muted-foreground">
+                All {prompts.length} letters, one at a time, in random order.
+                Missed ones come back at the end.
+            </p>
+            <Button size="lg" onClick={onStart} autoFocus>
+                Start quiz
+            </Button>
+        </div>
+    );
+}
+
+function QuestionCard({
     language,
-    mode,
     prompt,
-    intervals,
+    onNext,
 }: {
     language: string;
-    mode: LetterQuizMode;
     prompt: LetterQuizPrompt;
-    intervals: Record<Rating, string>;
+    onNext: (correct: boolean) => void;
 }) {
     const [choice, setChoice] = useState<string | null>(null);
-    const [submitting, setSubmitting] = useState(false);
+    const answerTime = useAnswerTimer();
     const revealed = choice !== null;
     const correct = choice === prompt.correct_key;
-    const answerTime = useAnswerTimer();
 
-    const rate = (rating: Rating) => {
-        if (submitting) {
+    const pick = (key: string) => {
+        if (revealed) {
             return;
         }
 
+        const right = key === prompt.correct_key;
+        setChoice(key);
+
+        // async: answers can overlap with the next letter, and a newer visit must not cancel an unsaved answer.
         router.post(
-            `/letters/reviews/${prompt.review.id}`,
+            storeAnswer().url,
             {
-                rating,
-                reps: prompt.review.reps,
-                duration_ms: answerTime(),
                 language,
-                mode,
+                item_key: prompt.correct_key,
+                correct: right,
+                duration_ms: answerTime(),
             },
-            {
-                preserveScroll: true,
-                onStart: () => setSubmitting(true),
-                onFinish: () => setSubmitting(false),
-            },
+            { async: true, preserveState: true, preserveScroll: true },
+        );
+
+        setTimeout(
+            () => onNext(right),
+            right ? NEXT_DELAY_MS.right : NEXT_DELAY_MS.wrong,
         );
     };
 
+    // Keys A–D pick a choice. Re-bound each render so `pick` sees fresh state.
     useEffect(() => {
         const onKeyDown = (event: KeyboardEvent) => {
             if (
                 event.ctrlKey ||
                 event.metaKey ||
                 event.altKey ||
-                event.repeat ||
-                (event.target instanceof HTMLElement &&
-                    (event.target.isContentEditable ||
-                        event.target.closest('input, textarea, select')))
+                event.repeat
             ) {
                 return;
             }
 
-            const letters = ['a', 'b', 'c', 'd'];
-            const letterIndex = letters.indexOf(event.key.toLowerCase());
+            const index = CHOICE_KEYS.indexOf(event.key.toUpperCase());
 
-            if (
-                !revealed &&
-                letterIndex !== -1 &&
-                prompt.choices[letterIndex]
-            ) {
+            if (index !== -1 && prompt.choices[index]) {
                 event.preventDefault();
-                setChoice(prompt.choices[letterIndex].key);
-            } else if (revealed && ['1', '2', '3', '4'].includes(event.key)) {
-                rate(Number(event.key) as Rating);
+                pick(prompt.choices[index].key);
             }
         };
 
@@ -166,70 +249,32 @@ function QuizCard({
                 <p className="font-display text-xl font-extrabold">
                     {prompt.question}
                 </p>
-                <TargetText
-                    lang="ar"
-                    className="text-7xl leading-none font-extrabold break-words sm:text-8xl"
-                >
+                <TargetText className="text-8xl leading-none font-extrabold">
                     {prompt.stem}
                 </TargetText>
-
-                {revealed && prompt.forms && (
-                    <div className="mt-2 w-full border-t-[3px] border-dashed border-ink pt-6 motion-safe:animate-in motion-safe:zoom-in-95 motion-safe:fade-in">
-                        <LetterFormStrip
-                            forms={prompt.forms}
-                            connects={prompt.connects}
-                        />
-                    </div>
-                )}
-
-                {revealed && (
-                    <div className="space-y-1 motion-safe:animate-in motion-safe:fade-in">
-                        {prompt.reveal.name_romanized && (
-                            <p className="font-display text-2xl font-extrabold">
-                                {prompt.reveal.name_romanized}
-                                {prompt.reveal.name ? (
-                                    <>
-                                        {' '}
-                                        <TargetText>
-                                            ({prompt.reveal.name})
-                                        </TargetText>
-                                    </>
-                                ) : null}
-                            </p>
-                        )}
-                        {prompt.reveal.sound && (
-                            <p className="text-lg font-semibold">
-                                Sound: {prompt.reveal.sound}
-                            </p>
-                        )}
-                        {prompt.reveal.romanized && (
-                            <p className="text-lg font-semibold">
-                                {prompt.reveal.romanized}
-                                {prompt.reveal.translation
-                                    ? ` — ${prompt.reveal.translation}`
-                                    : ''}
-                            </p>
-                        )}
-                        {prompt.note && (
-                            <p className="text-sm font-semibold text-muted-foreground">
-                                {prompt.note}
-                            </p>
-                        )}
-                        <p
-                            className={cn(
-                                'font-display text-xl font-extrabold',
-                                correct ? 'text-ink' : '',
+                <p
+                    aria-live="polite"
+                    className="min-h-8 font-display text-xl font-extrabold"
+                >
+                    {revealed && (
+                        <span className="motion-safe:animate-in motion-safe:fade-in">
+                            {correct ? 'Nice!' : 'Not this time: '}
+                            {!correct && prompt.reveal.name_romanized}
+                            {!correct && prompt.reveal.name && (
+                                <>
+                                    {' '}
+                                    <TargetText>
+                                        ({prompt.reveal.name})
+                                    </TargetText>
+                                </>
                             )}
-                        >
-                            {correct ? 'Nice.' : 'Not this time.'}
-                        </p>
-                    </div>
-                )}
+                        </span>
+                    )}
+                </p>
             </article>
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 {prompt.choices.map((option, index) => {
-                    const letter = ['A', 'B', 'C', 'D'][index];
                     const isChosen = choice === option.key;
                     const isCorrect = option.key === prompt.correct_key;
 
@@ -238,18 +283,18 @@ function QuizCard({
                             key={option.key}
                             type="button"
                             disabled={revealed}
-                            onClick={() => setChoice(option.key)}
+                            onClick={() => pick(option.key)}
                             className={cn(
-                                'flex items-center gap-3 rounded-2xl border-[3px] border-ink bg-card px-4 py-3 text-left text-ink shadow-pop transition-transform outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 active:translate-x-1 active:translate-y-1 active:shadow-none disabled:opacity-100',
-                                revealed && isCorrect && 'bg-mint',
+                                'flex items-center gap-3 rounded-2xl border-[3px] border-ink bg-card px-4 py-3 text-left text-card-foreground shadow-pop transition-transform outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 active:translate-x-1 active:translate-y-1 active:shadow-none disabled:opacity-100',
+                                revealed && isCorrect && 'bg-mint text-ink',
                                 revealed &&
                                     isChosen &&
                                     !isCorrect &&
-                                    'bg-coral',
+                                    'bg-coral text-ink',
                             )}
                         >
                             <kbd className="flex size-8 shrink-0 items-center justify-center rounded-xl border-2 border-ink bg-background text-sm font-extrabold text-foreground">
-                                {letter}
+                                {CHOICE_KEYS[index]}
                             </kbd>
                             <span className="font-display text-lg font-extrabold">
                                 {option.label}
@@ -258,47 +303,63 @@ function QuizCard({
                     );
                 })}
             </div>
-
-            {revealed ? (
-                <RatingButtons
-                    intervals={intervals}
-                    disabled={submitting}
-                    onRate={rate}
-                />
-            ) : (
-                <p className="text-center text-sm font-semibold text-muted-foreground">
-                    Pick an answer, then rate how well you knew it. Keys A–D
-                    choose, 1–4 rate.
-                </p>
-            )}
         </div>
     );
 }
 
-function DoneSticker({
+function ScoreSticker({
+    run,
     language,
-    mode,
-    counts,
+    onRestart,
 }: {
+    run: Run;
     language: string;
-    mode: LetterQuizMode;
-    counts: LetterCounts;
+    onRestart: () => void;
 }) {
+    const score = run.total - run.firstPassMissed.length;
+    const perfect = run.firstPassMissed.length === 0;
+
     return (
-        <div className="flex flex-col items-center gap-4 sticker bg-sunny px-6 py-12 text-center text-ink">
-            <PartyPopper className="size-16 -rotate-12" strokeWidth={2.5} />
-            <h1 className="font-display text-4xl font-extrabold">
-                All done for now!
-            </h1>
-            <p className="text-lg font-semibold">
-                {mode === 'forms'
-                    ? 'Form drills unlock after you review each letter in Letters or Mixed.'
-                    : mode === 'words'
-                      ? 'Short words unlock after you review their letters and the basic vowel marks.'
-                      : 'Nothing left in this quiz. Learning items come back in a few minutes, or try another mode.'}
+        <div className="flex flex-col items-center gap-5 sticker bg-sunny px-6 py-10 text-center text-ink">
+            {perfect && (
+                <PartyPopper className="size-14 -rotate-12" strokeWidth={2.5} />
+            )}
+            <p className="font-display text-6xl leading-none font-extrabold tabular-nums">
+                {score} / {run.total}
             </p>
-            <CountPills counts={counts} />
+            <h1 className="font-display text-2xl font-extrabold">
+                {perfect
+                    ? 'Every letter right first time!'
+                    : 'Right first time'}
+            </h1>
+
+            {!perfect && (
+                <div className="w-full space-y-3">
+                    <p className="font-semibold">
+                        You missed these, then got them all in the end:
+                    </p>
+                    <ul className="flex flex-wrap justify-center gap-2">
+                        {run.firstPassMissed.map((prompt) => (
+                            <li
+                                key={prompt.correct_key}
+                                className="flex min-w-20 flex-col items-center gap-1 rounded-2xl border-[3px] border-ink bg-card px-3 py-2 text-card-foreground shadow-pop-sm"
+                            >
+                                <TargetText className="text-3xl leading-none font-extrabold">
+                                    {prompt.stem}
+                                </TargetText>
+                                <span className="text-sm font-bold">
+                                    {prompt.reveal.name_romanized}
+                                </span>
+                            </li>
+                        ))}
+                    </ul>
+                </div>
+            )}
+
             <div className="flex flex-wrap justify-center gap-2">
+                <Button size="lg" onClick={onRestart} autoFocus>
+                    Start again
+                </Button>
                 <Button asChild size="lg" variant="outline">
                     <Link
                         href={`/letters?language=${encodeURIComponent(language)}`}
@@ -306,40 +367,7 @@ function DoneSticker({
                         Back to letters
                     </Link>
                 </Button>
-                {mode !== 'mixed' && (
-                    <Button asChild size="lg">
-                        <Link
-                            href={`/letters/quiz?language=${encodeURIComponent(language)}&mode=mixed`}
-                        >
-                            Mixed quiz
-                        </Link>
-                    </Button>
-                )}
             </div>
-        </div>
-    );
-}
-
-function CountPills({ counts }: { counts: LetterCounts }) {
-    const pills = [
-        { label: 'new', value: counts.new, color: 'bg-sky' },
-        { label: 'learning', value: counts.learning, color: 'bg-coral' },
-        { label: 'due', value: counts.review, color: 'bg-mint' },
-    ];
-
-    return (
-        <div className="flex flex-wrap gap-2">
-            {pills.map(({ label, value, color }) => (
-                <span
-                    key={label}
-                    className={cn(
-                        'rounded-full border-2 border-ink px-2.5 py-1 text-sm font-extrabold whitespace-nowrap text-ink shadow-pop-sm',
-                        color,
-                    )}
-                >
-                    {value} <span className="font-bold">{label}</span>
-                </span>
-            ))}
         </div>
     );
 }
