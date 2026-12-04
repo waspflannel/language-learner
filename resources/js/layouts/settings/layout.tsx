@@ -6,6 +6,7 @@ import { Separator } from '@/components/ui/separator';
 import { useCurrentUrl } from '@/hooks/use-current-url';
 import { cn, toUrl } from '@/lib/utils';
 import { edit as editAppearance } from '@/routes/appearance';
+import { edit as editCredits } from '@/routes/credits';
 import { edit as editStudy } from '@/routes/study';
 import type { NavItem } from '@/types';
 
@@ -13,6 +14,11 @@ const sidebarNavItems: NavItem[] = [
     {
         title: 'Study',
         href: editStudy(),
+        icon: null,
+    },
+    {
+        title: 'Credits',
+        href: editCredits(),
         icon: null,
     },
     {
@@ -27,7 +33,10 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
 
     return (
         <div className="px-4 py-6">
-            <Heading title="Settings" description="Study and appearance" />
+            <Heading
+                title="Settings"
+                description="Study, credits and appearance"
+            />
 
             <div className="flex flex-col lg:flex-row lg:space-x-12">
                 <aside className="w-full max-w-xl lg:w-48">

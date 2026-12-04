@@ -2,6 +2,7 @@ import { Head, Link, router } from '@inertiajs/react';
 import { ArrowLeft, PartyPopper } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { LetterFormStrip } from '@/components/letter-forms';
+import { CreditTick } from '@/components/credit-tick';
 import { RatingButtons } from '@/components/rating-buttons';
 import { SchedulerBanner } from '@/components/scheduler-banner';
 import { TargetText } from '@/components/target-text';
@@ -64,6 +65,7 @@ export default function LetterQuiz({
                 </header>
 
                 <SchedulerBanner status={scheduling} />
+                <CreditTick />
 
                 {prompt && intervals ? (
                     <QuizCard

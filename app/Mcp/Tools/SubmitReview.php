@@ -10,7 +10,7 @@ use Laravel\Mcp\Response;
 use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Tool;
 
-#[Description('Record a review of a card and reschedule it with the RWKV scheduler. rating: "again" (forgot), "hard", "good", or "easy", or 1-4. Pass duration_ms (how long the user took to answer) when you know it. Returns the card\'s new state and due date; needs_reschedule true means the scheduler was offline and the card got a 1-day placeholder interval.')]
+#[Description('Record a review of a card and reschedule it with the RWKV scheduler. rating: "again" (forgot), "hard", "good", or "easy", or 1-4. Pass duration_ms (how long the user took to answer) when you know it. Returns the card\'s new state and due date; needs_reschedule true means the scheduler was offline and the card got a 1-day placeholder interval. credits_earned is how many credits this review added to the balance.')]
 class SubmitReview extends Tool
 {
     use InteractsWithOwnedRecords;
@@ -38,10 +38,11 @@ class SubmitReview extends Tool
             return Response::error("Card {$data['card_id']} not found.");
         }
 
-        $card = $scheduler->review($card, $rating, $data['duration_ms'] ?? null);
+        ['item' => $card, 'credits' => $credits] = $scheduler->review($card, $rating, $data['duration_ms'] ?? null);
 
         return Response::json(['rating' => strtolower($rating->name)] + $this->cardData($card) + [
             'needs_reschedule' => $card->needs_reschedule,
+            'credits_earned' => $credits,
         ]);
     }
 

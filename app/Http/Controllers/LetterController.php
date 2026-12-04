@@ -151,7 +151,8 @@ class LetterController extends Controller
             ]);
         }
 
-        $scheduler->review($scriptReview, Rating::from((int) $validated['rating']), $validated['duration_ms'] ?? null);
+        $review = $scheduler->review($scriptReview, Rating::from((int) $validated['rating']), $validated['duration_ms'] ?? null);
+        Inertia::flash('creditsEarned', $review['credits']);
 
         return to_route('letters.quiz', [
             'language' => $validated['language'] ?? null,

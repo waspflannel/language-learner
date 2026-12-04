@@ -161,3 +161,14 @@ export type Passage = PassageSummary & {
     needs_gloss: boolean;
     tokens: PassageToken[];
 };
+
+export type CreditPurchase = {
+    id: number;
+    description: string;
+    amount: number;
+    created_at: string | null;
+};
+
+export type CreditEarning = CreditPurchase & {
+    recall_before: number | null;
+};

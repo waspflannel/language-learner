@@ -17,8 +17,9 @@ use Illuminate\Support\Carbon;
  * @property Carbon $due_after
  * @property Carbon $reviewed_at
  * @property int|null $duration_ms
+ * @property float|null $recall_before
  */
-#[Fillable(['rating', 'state_before', 'due_after', 'reviewed_at', 'duration_ms'])]
+#[Fillable(['rating', 'state_before', 'due_after', 'reviewed_at', 'duration_ms', 'recall_before'])]
 class ReviewLog extends Model
 {
     public $timestamps = false;
@@ -33,6 +34,7 @@ class ReviewLog extends Model
             'state_before' => CardState::class,
             'due_after' => 'datetime',
             'reviewed_at' => 'datetime',
+            'recall_before' => 'float',
         ];
     }
 

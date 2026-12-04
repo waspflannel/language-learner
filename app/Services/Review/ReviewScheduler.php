@@ -9,6 +9,7 @@ use App\Models\ReviewLog;
 use App\Models\ScriptReview;
 use App\Models\ScriptReviewLog;
 use App\Models\User;
+use App\Services\Credits\CreditLedger;
 use App\Services\Review\Rwkv\ReviewHistory;
 use App\Services\Review\Rwkv\RwkvClient;
 use Carbon\CarbonImmutable;
@@ -38,7 +39,7 @@ class ReviewScheduler
     /** Anki caps logged answer times at 60 s; a card left open longer says nothing more about recall. */
     private const MAX_DURATION_MS = 60_000;
 
-    public function __construct(private RwkvClient $rwkv, private ReviewHistory $history) {}
+    public function __construct(private RwkvClient $rwkv, private ReviewHistory $history, private CreditLedger $credits) {}
 
     /**
      * Next-interval labels for each rating, like "1m", "10m", "4d", "3.5mo".
@@ -60,26 +61,24 @@ class ReviewScheduler
     }
 
     /**
-     * Record an answer: tell the model, then persist the item's new schedule and a review log.
+     * Record an answer: tell the model, then persist the item's new schedule, a review log and the credits it earned.
      *
      * @template TItem of Card|ScriptReview
      *
      * @param  TItem  $item
-     * @return TItem
+     * @return array{item: TItem, credits: float}
      */
-    public function review(Card|ScriptReview $item, Rating $rating, ?int $durationMs = null, ?\DateTimeInterface $now = null): Card|ScriptReview
+    public function review(Card|ScriptReview $item, Rating $rating, ?int $durationMs = null, ?\DateTimeInterface $now = null): array
     {
         $now = CarbonImmutable::instance($now ?? now());
+        $owner = $this->history->ownerOf($item);
         $stateBefore = $item->state;
         $durationMs = $durationMs === null ? null : min(max($durationMs, 0), self::MAX_DURATION_MS);
 
-        $committed = $this->rwkv->commit(
-            $this->history->ownerOf($item),
-            $this->history->eventFor($item, $rating, $now, $durationMs),
-        );
+        $committed = $this->rwkv->commit($owner, $this->history->eventFor($item, $rating, $now, $durationMs));
         $next = $this->nextSchedule($item, $rating, $now, $committed['interval_days'] ?? null);
 
-        DB::transaction(function () use ($item, $rating, $now, $stateBefore, $durationMs, $next) {
+        $earned = DB::transaction(function () use ($item, $owner, $rating, $now, $stateBefore, $durationMs, $next, $committed) {
             $item->forceFill([
                 ...$next,
                 'last_reviewed_at' => $now,
@@ -87,16 +86,20 @@ class ReviewScheduler
                 'lapses' => $item->lapses + ($stateBefore === CardState::Review && $rating === Rating::Again ? 1 : 0),
             ])->save();
 
-            $item->reviewLogs()->create([
+            $log = $item->reviewLogs()->create([
                 'rating' => $rating,
                 'state_before' => $stateBefore,
                 'due_after' => $next['due_at'],
                 'reviewed_at' => $now,
                 'duration_ms' => $durationMs,
+                // Null on the item's first review or when the sidecar was down; the review then earns the base.
+                'recall_before' => $committed['recall_before'] ?? null,
             ]);
+
+            return $this->credits->earn($owner, $log);
         });
 
-        return $item->refresh();
+        return ['item' => $item->refresh(), 'credits' => $earned->amount];
     }
 
     /**
