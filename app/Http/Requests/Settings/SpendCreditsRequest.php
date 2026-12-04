@@ -16,7 +16,7 @@ class SpendCreditsRequest extends FormRequest
         // ponytail: balance is read before the write, not locked; fine for one user, lock the row if spends ever race.
         return [
             'description' => ['required', 'string', 'max:255'],
-            'amount' => ['required', 'numeric', 'decimal:0,2', 'gt:0', 'max:'.$ledger->balance($this->user())],
+            'amount' => ['required', 'numeric', 'decimal:0,2', 'gt:0', 'max:'.number_format($ledger->balance($this->user()), 2, '.', '')],
         ];
     }
 

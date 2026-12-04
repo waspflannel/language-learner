@@ -28,7 +28,7 @@ class CreditsController extends Controller
     {
         $validated = $request->validated();
 
-        $ledger->spend($request->user(), trim($validated['description']), (float) $validated['amount']);
+        $ledger->spend($request->user(), $validated['description'], (float) $validated['amount']);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Purchase recorded. Enjoy it!']);
 

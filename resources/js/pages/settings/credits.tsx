@@ -187,7 +187,7 @@ function LedgerList({ rows }: { rows: LedgerRow[] }) {
 function earningDetail(earning: CreditEarning): string {
     const recall =
         earning.recall_before === null
-            ? 'first review'
+            ? 'no recall score'
             : `${Math.round(earning.recall_before * 100)}% recall`;
 
     return `${recall}, ${formatDate(earning.created_at)}`;

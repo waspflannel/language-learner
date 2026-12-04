@@ -20,17 +20,15 @@ return new class extends Migration
 
         Schema::create('credit_ledger', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('user_id')->constrained()->cascadeOnDelete();
+            $table->foreignId('user_id')->index()->constrained()->cascadeOnDelete();
             // Earn rows point at the review that paid them. Null on spend rows, and after `--wipe-history`
             // deletes the logs: credits already earned stay earned.
-            $table->foreignId('review_log_id')->nullable()->constrained()->nullOnDelete();
-            $table->foreignId('script_review_log_id')->nullable()->constrained()->nullOnDelete();
+            $table->foreignId('review_log_id')->nullable()->index()->constrained()->nullOnDelete();
+            $table->foreignId('script_review_log_id')->nullable()->index()->constrained()->nullOnDelete();
             $table->decimal('amount', 10, 2);
             $table->string('description');
             $table->json('breakdown')->nullable();
             $table->timestamp('created_at')->nullable();
-
-            $table->index(['user_id', 'created_at']);
         });
     }
 

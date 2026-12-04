@@ -26,6 +26,9 @@ class CreditLedger
 
     /**
      * Pay for one review. Called inside the review's transaction, so a log never exists without its credits.
+     *
+     * ponytail: pays for any rating, due or not (MCP can rate a card again right away). Fine for one honest user;
+     * only pay due reviews if the session engine in DESIGN.md is built.
      */
     public function earn(User $user, ReviewLog|ScriptReviewLog $log): CreditEntry
     {
