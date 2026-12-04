@@ -51,3 +51,86 @@ One feedback moment is enough (a reveal). Animate only `transform` / `opacity`, 
 
 - 2026-11-24: Added Reading to the top bar and the reader's tappable-word signature.
 - 2026-11-22: Documented the existing sticker tokens, added the letter-quiz four-form strip as a signature move, and added Noto Naskh Arabic for those forms.
+
+## Future ideas (not planned yet)
+
+### Passive card trigger (approved idea, 2026-12-03)
+
+While Jaden is working in other apps and waiting on AI builds or decisions, surface a single due review card as a notification or lightweight overlay instead of reaching for short-form video, so dead time turns into card reps.
+
+- Zero navigation: the card appears on its own, with no opening the app or picking a deck.
+- One-tap answer straight from the notification or overlay (reveal, then Again / Hard / Good / Easy).
+- Scheduling stays on the server: the client only fetches the next due card and posts the rating; RWKV decides the interval.
+- Likely home: the Android app (notification) and possibly a desktop overlay.
+- Status: future feature idea only. Do not build yet.
+
+### Home screen widget (approved idea, 2026-12-03)
+
+An Android home-screen widget that shows the next due card, or a "pick up where you left off" state, and opens straight into reviewing when tapped, with no navigating through the app first.
+
+- The app itself stays comprehensive; the widget is the zero-friction entry point, for example grinding cards between sets at the gym.
+- Tapping the widget lands directly in the review session for that card or deck.
+- Scheduling stays on the server (RWKV), same as the passive card trigger.
+- Status: future feature idea only. Do not build yet.
+
+### Credit economy / reward system (approved idea, 2026-12-03)
+
+Jaden earns credits by reviewing cards and spends them on things he actually wants to buy (for example, Google AI Pro), so grinding cards feels like earning toward a real purchase rather than collecting abstract points.
+
+- Units: shown as dollars or plain credits; either is fine.
+- Earning: base 1 credit per card review, plus a difficulty bonus so the value reflects effort. Easy one-shot cards (he knows the word immediately) are worth less, harder cards are worth more.
+- Difficulty bonus: derived from the RWKV scheduler's recall probability (`recall_before`, 0 to 1), which the model computes before he answers, so the rating he picks can't game it. Low recall means a harder card and a bigger bonus. Example formula: `credits = 1 + k * (1 - recall_before)`; with k = 4, 95% recall earns about 1.2 credits and 40% recall earns about 3.4.
+- First-ever reviews have no recall score yet and earn the flat 1 credit.
+- Prerequisite: the app receives `recall_before` from the sidecar's `/commit` (`RwkvClient::commit`) but `ReviewScheduler` currently discards it. Persisting it on each review log is required before credits can be computed.
+- Redemption: a simple manual subtract box on the Settings page, not a separate store page. He types what he's buying and the amount, and it is subtracted from the balance.
+- Purchase history: every subtraction is saved to a purchase history log (what, amount, when).
+- Rewards are real purchases he picks, not in-app badges.
+
+#### Reverse casino techniques (ideas only, not to build yet)
+
+Same psychological levers casinos use to keep people playing, flipped so the player earns credits (and learns) instead of losing money.
+
+| Casino technique | Reverse casino version |
+| --- | --- |
+| Variable rewards (unpredictable payouts) | Occasional surprise bonus multipliers on a review, on top of the predictable base + difficulty credits |
+| Near-miss effect ("almost won") | Show how close he is to the next goal ("0.6 credits from Google AI Pro") and to the next streak tier, so stopping feels like quitting just short |
+| Escalating small wins / every spin "pays" | Every review pays something, with a combo multiplier that climbs during an unbroken session |
+| Sensory feedback (lights, coin sounds) | Credit counter tick-up animation, a coin sound, and Android haptics on each answer; one feedback moment, under ~300ms, respecting reduced motion |
+| Time distortion (no clocks or windows) | Review flows card to card with no stop screens and no clock in the session view |
+| No cash-out prompts / friction to leave | The end-of-session screen offers "one more card" first; cashing out credits stays easy, since spending them is the reward |
+| Ambient design (warm, immersive, chips abstract money) | The sticker-workbook look with sunny celebration accents; credits can show as dollars toward a named goal so earning feels real |
+| Loss chasing ("win it back") | Comeback bonus for re-learning a lapsed card, so a miss becomes a chance to earn more |
+
+- Status: future feature idea only. Do not build yet.
+
+### Casino-style session engine (approved idea, 2026-12-03)
+
+Instead of only paying out credits from the RWKV recall probability, add a session-layer engine on top that creates casino-like engagement loops for learning. Examples:
+
+- Pop-up goals like "5 more cards to unlock this bonus".
+- Combo multipliers that climb during an unbroken review session.
+- Surprise bonus multipliers on random reviews.
+- Near-miss goal proximity, e.g. "0.6 credits from affording Google AI Pro".
+- Comeback bonus for relearning forgotten (lapsed) cards.
+
+**Can it sit on top of the existing RWKV scheduler?** Yes. The model doesn't need rebuilding. The scheduler already answers the two questions the engine needs: which cards are due (`StudyQueue` / `ScriptStudyQueue`) and how hard each answer was (`recall_before`). The engine only reads those results and decides payouts, so recall scoring and intervals stay exactly as they are.
+
+Sketch of the architecture:
+
+1. **Scheduler (unchanged).** `ReviewScheduler::review()` commits the answer to the sidecar as today. The only change is persisting `recall_before` on each review log (already the credit-economy prerequisite) and returning it with the result.
+2. **Review-recorded event.** After the review transaction, fire one event carrying the review log: rating, state before, lapses, `recall_before`, timestamp.
+3. **Session engine (new Laravel service).** Listens to that event and owns all game state:
+   - `review_sessions`: start, last answer time, current combo, cards answered. A session ends after a gap (e.g. 10 minutes idle).
+   - Payout rules run in order: base 1 credit, difficulty bonus from `recall_before`, combo multiplier, random surprise multiplier, comeback bonus when the card was relearning after a lapse.
+   - Goals/quests ("5 more cards to unlock") are simple rules checked after each review.
+4. **Credit ledger.** One `credit_ledger` table with earn rows (review id, amount, breakdown of which rules fired) and spend rows from the Settings subtract box. The balance is the sum; purchase history is the spend rows.
+5. **Clients.** The review response (web, and later the Android API) includes the payout breakdown, the combo, and any goal progress, so the UI can show the tick-up, the pop-up, and the near-miss line.
+
+Guardrails so the game layer never corrupts the scheduler:
+
+- The engine never writes to the sidecar or changes intervals. It is read-only toward scheduling.
+- "One more card" only pulls cards that are genuinely due, or new cards within the daily limit. Forcing extra early reviews would feed the model distorted history.
+- The combo should not break on Again, otherwise there's a pull to press Good on a card he forgot, which feeds the model wrong ratings. Break it on idle gaps instead.
+- Avoid speed bonuses: answer time (`duration_ms`) is a model input, so rushing would skew it.
+
+- Status: future feature idea only. Do not build yet.
