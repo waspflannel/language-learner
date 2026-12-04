@@ -13,6 +13,13 @@ const STATE_COLORS: Record<number, string> = {
     3: 'bg-sunny',
 };
 
+const EXTRA_KEYS = [
+    'letter:taa-marbuta',
+    'letter:alif-maqsura',
+    'letter:hamza',
+    'letter:hamza-seats',
+];
+
 type Props = {
     language: string | null;
     languageKey: string | null;
@@ -21,30 +28,11 @@ type Props = {
 };
 
 export default function LettersIndex({ language, languages, items }: Props) {
-    const letters = items.filter((item) => item.type === 'letter');
-    const marks = items.filter((item) => item.type === 'haraka');
-    const words = items.filter((item) => item.type === 'word');
-    const alphabet = letters.filter(
-        (item) =>
-            item.key.startsWith('letter:') &&
-            ![
-                'letter:taa-marbuta',
-                'letter:alif-maqsura',
-                'letter:hamza',
-                'letter:hamza-seats',
-            ].includes(item.key),
-    );
-    const extras = letters.filter((item) =>
-        [
-            'letter:taa-marbuta',
-            'letter:alif-maqsura',
-            'letter:hamza',
-            'letter:hamza-seats',
-        ].includes(item.key),
-    );
+    const alphabet = items.filter((item) => !EXTRA_KEYS.includes(item.key));
+    const extras = items.filter((item) => EXTRA_KEYS.includes(item.key));
 
     const [selectedKey, setSelectedKey] = useState<string | null>(
-        alphabet[0]?.key ?? letters[0]?.key ?? null,
+        alphabet[0]?.key ?? items[0]?.key ?? null,
     );
     const selected = items.find((item) => item.key === selectedKey) ?? null;
 
@@ -95,8 +83,8 @@ export default function LettersIndex({ language, languages, items }: Props) {
                         Letter quizzes are ready for Arabic first
                     </h2>
                     <p className="text-muted-foreground">
-                        This drill teaches the Arabic letters, their shapes, and
-                        short vowelled words. Other scripts can be added later.
+                        This page is a letter chart and a quiz for Arabic. Other
+                        scripts can be added later.
                     </p>
                 </div>
             ) : (
@@ -181,77 +169,6 @@ export default function LettersIndex({ language, languages, items }: Props) {
                                     onSelect={() => setSelectedKey(item.key)}
                                     caption={item.name_romanized}
                                 />
-                            ))}
-                        </div>
-                    </Section>
-
-                    <Section title="Vowel marks">
-                        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                            {marks.map((item) => (
-                                <button
-                                    key={item.key}
-                                    type="button"
-                                    onClick={() => setSelectedKey(item.key)}
-                                    className={cn(
-                                        'flex flex-col items-start gap-1 rounded-2xl border-[3px] border-ink bg-card p-4 text-left shadow-pop-sm focus-visible:ring-[3px] focus-visible:ring-ring/50',
-                                        item.key === selectedKey && 'bg-sunny',
-                                    )}
-                                >
-                                    <span className="flex items-center gap-2">
-                                        <StateDot state={item.state} />
-                                        <TargetText className="text-3xl font-extrabold">
-                                            {item.glyph}
-                                        </TargetText>
-                                    </span>
-                                    <span className="font-display font-extrabold">
-                                        {item.name_romanized}
-                                    </span>
-                                    <span className="text-sm font-semibold text-muted-foreground">
-                                        {item.sound}
-                                    </span>
-                                </button>
-                            ))}
-                        </div>
-                        {selected?.type === 'haraka' && selected.note && (
-                            <p className="mt-3 text-sm font-semibold text-muted-foreground">
-                                {selected.note}
-                            </p>
-                        )}
-                    </Section>
-
-                    <Section
-                        title={`Practice words (${words.filter((item) => item.unlocked).length} of ${words.length} unlocked)`}
-                    >
-                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                            {words.map((item) => (
-                                <div
-                                    key={item.key}
-                                    className={cn(
-                                        'flex items-center gap-3 rounded-2xl border-[3px] border-ink bg-card p-4 shadow-pop-sm',
-                                        !item.unlocked && 'opacity-60',
-                                    )}
-                                >
-                                    <StateDot state={item.state} />
-                                    <div>
-                                        <TargetText className="text-2xl font-extrabold">
-                                            {item.glyph}
-                                        </TargetText>
-                                        {item.unlocked ? (
-                                            <p className="text-sm font-semibold">
-                                                {item.romanized}
-                                                {item.translation
-                                                    ? ` — ${item.translation}`
-                                                    : ''}
-                                            </p>
-                                        ) : (
-                                            <p className="text-sm font-semibold text-muted-foreground">
-                                                Unlocks after you learn its
-                                                letters and the short vowel
-                                                marks.
-                                            </p>
-                                        )}
-                                    </div>
-                                </div>
                             ))}
                         </div>
                     </Section>

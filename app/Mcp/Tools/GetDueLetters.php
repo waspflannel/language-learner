@@ -15,7 +15,7 @@ use Laravel\Mcp\Server\Tool;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 #[IsReadOnly]
-#[Description('Get letter-quiz items due now for a language, in study order. Modes: mixed (default), letters, forms, marks, words. Each item includes a multiple-choice prompt and `intervals` for again/hard/good/easy. `correct_key` and reveal fields are included so you can judge the answer: hide them until the user answers. New items may have `id` null; submit-letter-review accepts `item_key` in that case. This does not create progress rows.')]
+#[Description('Get letter-quiz items due now for a language, in study order. The quiz is letters only; mode may be omitted, or set to mixed or letters (they are the same). Each item includes a multiple-choice prompt and `intervals` for again/hard/good/easy. `correct_key` and reveal fields are included so you can judge the answer: hide them until the user answers. New items may have `id` null; submit-letter-review accepts `item_key` in that case. This does not create progress rows.')]
 class GetDueLetters extends Tool
 {
     use InteractsWithOwnedRecords;
@@ -29,7 +29,7 @@ class GetDueLetters extends Tool
     ): Response {
         $data = $request->validate([
             'language' => ['required', 'string', 'max:255'],
-            'mode' => ['nullable', 'string', 'in:'.implode(',', ScriptStudyQueue::MODES)],
+            'mode' => ['nullable', 'string'],
             'limit' => ['nullable', 'integer', 'min:1', 'max:200'],
         ]);
 
@@ -39,6 +39,12 @@ class GetDueLetters extends Tool
         }
 
         $mode = $data['mode'] ?? 'mixed';
+        if (in_array($mode, ['forms', 'marks', 'words'], true)) {
+            return Response::error('Form, mark and practice-word drills were removed. The letter quiz is letters only. Use mode "letters", or omit mode.');
+        }
+        if ($queue->typesForMode($mode) === null) {
+            return Response::error('Unknown mode. Use "letters" or "mixed".');
+        }
         $reviews = $queue->dueReviews($this->user($request), $script['key'], $mode, $data['limit'] ?? 20);
 
         $items = $reviews->map(function (ScriptReview $review) use ($scripts, $script, $prompts, $scheduler) {
@@ -70,7 +76,7 @@ class GetDueLetters extends Tool
     {
         return [
             'language' => $schema->string()->description('Deck language label or registry key, e.g. "Levantine Arabic".')->required(),
-            'mode' => $schema->string()->description('mixed | letters | forms | marks | words (default mixed).'),
+            'mode' => $schema->string()->description('mixed or letters (default mixed; both are letters only).'),
             'limit' => $schema->integer()->description('Max items to return (default 20).'),
         ];
     }

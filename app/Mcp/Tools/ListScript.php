@@ -12,7 +12,7 @@ use Laravel\Mcp\Server\Tool;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 #[IsReadOnly]
-#[Description('List the writing-system inventory for a language (letters, positional forms, vowel marks, and short practice words) plus the user\'s progress counts. Arabic is available now; other languages return an error until a script is added. Pass the deck language (e.g. "Levantine Arabic") or a registry key (levantine-arabic, msa).')]
+#[Description('List the letter inventory for a language (the alphabet and extra reading signs, with each letter\'s positional forms) plus the user\'s progress counts. Arabic is available now; other languages return an error until a script is added. Pass the deck language (e.g. "Levantine Arabic") or a registry key (levantine-arabic, msa).')]
 class ListScript extends Tool
 {
     use InteractsWithOwnedRecords;
@@ -30,7 +30,7 @@ class ListScript extends Tool
 
         $reviews = $queue->reviewsByKey($this->user($request), $script['key']);
 
-        $items = array_map(function (array $item) use ($reviews, $queue) {
+        $items = array_map(function (array $item) use ($reviews) {
             $review = $reviews->get($item['key']);
 
             return [
@@ -40,12 +40,9 @@ class ListScript extends Tool
                 'name' => $item['name'],
                 'name_romanized' => $item['name_romanized'],
                 'sound' => $item['sound'],
-                'romanized' => $item['romanized'],
-                'translation' => $item['translation'],
                 'forms' => $item['forms'],
                 'connects' => $item['connects'],
                 'note' => $item['note'],
-                'unlocked' => $queue->isUnlocked($item, $reviews),
                 'state' => $review === null ? 'new' : strtolower($review->state->name),
                 'due_at' => $review?->due_at?->toIso8601String(),
                 'reps' => $review !== null ? $review->reps : 0,

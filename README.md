@@ -6,7 +6,7 @@ A personal, single-user Anki-style flashcard app. It works for any language. The
 - CSV import with a preview that flags errors and duplicates before anything is saved
 - Spaced-repetition review scheduled by an **RWKV memory model** (the anki-rwkv "Small" model) running in a small local Python service. Again / Hard / Good / Easy, short learning steps, a daily new-card limit per deck, and the next interval shown on each button
 - AI-generated card sections from the Claude API: conjugation tables, plurals, roots, example sentences and more, chosen per language
-- An Arabic letter quiz: one button runs through every letter in random order, repeats the ones you missed, and gives you a score. Every answer is logged in the same RWKV review history as your words. The Letters page also shows the four positional forms, non-connecting letters, harakat (including sukun, shadda and tanween) and short vowelled words
+- An Arabic letter quiz: one button runs through every letter in random order, repeats the ones you missed, and gives you a score. Every answer is logged in the same RWKV review history as your words. The Letters page also has a reference chart with each letter's four positional forms and the non-connecting letters
 - A reading section: paste or write a passage, or have Claude write a short graded one built on the words in your decks. Tap any word for its romanization and meaning and add it as a card in one step, toggle romanization and translation, and mark passages read
 - Credits: every review and letter-quiz answer earns credits (more for cards you were about to forget), which you spend on real things you want from Settings → Credits
 - An MCP server with OAuth, so a chatbot can manage decks, run vocabulary reviews, run letter quizzes, and hand you passages to read remotely
@@ -73,11 +73,11 @@ word,romanized,translation,part_of_speech
 
 ## Letter quiz
 
-Open **Letters** in the top bar. The alphabet grid shows each letter's four forms (isolated, initial, medial, final). Non-connecting letters (ا د ذ ر ز و) have no distinct initial or medial form.
+Open **Letters** in the top bar. The alphabet grid is a reference chart: tap a letter to see its four forms (isolated, initial, medial, final). Non-connecting letters (ا د ذ ر ز و) have no distinct initial or medial form.
 
 **Letter quiz** opens the quiz; **Start quiz** begins it. Every letter shows once, in random order, with four choices to pick from, each a letter name and its sound such as "Ayn (3)" or "Haa (7, heavy h)" (click or keys A–D). You see right or wrong straight away and it moves on. After the last letter, the ones you missed come back in a repeat round, and again until you get each one right. Then you get your score: letters right first time out of the total, and which ones you missed.
 
-Each answer is logged through the RWKV scheduler like a vocabulary review: a right pick counts as Good, a miss as Again. There is no separate rating step. The marks, forms and words drills (and their unlock rules and daily budget of 8 new items) are still available through the MCP `get-due-letters` tool. The web quiz introduces every letter at once, so the day of your first quiz uses up that budget and MCP adds no new items until the next day.
+Each answer is logged through the RWKV scheduler like a vocabulary review: a right pick counts as Good, a miss as Again. There is no separate rating step. The MCP `get-due-letters` tool is the same letters-only quiz, with a daily budget of 8 new letters. The web quiz introduces every letter at once, so the day of your first quiz uses up that budget and MCP adds no new letters until the next day.
 
 Letter data is static (no seeder). After pulling this change, run `php artisan migrate` so the `script_reviews` tables exist.
 
@@ -145,8 +145,8 @@ Once you know the bot's callback domain, set `MCP_REDIRECT_DOMAINS` so no other 
 | `generate-section`     | Generate an AI section for a card                                                |
 | `get-card`             | A card with its scheduling state, generated sections and available section types |
 | `deck-stats`           | Totals, counts by state, due counts and recent review activity                   |
-| `list-script`          | Alphabet, marks and practice words for a language, plus your progress            |
-| `get-due-letters`      | Letter-quiz items due now (modes: mixed, letters, forms, marks, words)           |
+| `list-script`          | Alphabet and extra signs for a language, plus your progress                      |
+| `get-due-letters`      | Letters due now (modes: mixed or letters; both are letters only)                 |
 | `submit-letter-review` | Rate a letter-quiz item again / hard / good / easy (or 1-4); returns credits     |
 | `list-passages`        | Your reading passages, with read state and how many words are not cards yet      |
 | `create-passage`       | Save a passage someone wrote; `gloss: true` romanizes and translates each word   |

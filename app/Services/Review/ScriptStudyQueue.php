@@ -11,23 +11,21 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 
 /**
- * What to drill next in a script: due learning items, then due reviews, then
- * new curriculum items within today's budget.
+ * What to drill next in a letter quiz: due learning letters, then due reviews,
+ * then new curriculum letters within today's budget.
  */
 class ScriptStudyQueue
 {
     /** New script items introduced per language per day. */
     private const NEW_PER_DAY = 8;
 
-    public const MODES = ['mixed', 'letters', 'forms', 'marks', 'words'];
+    public const MODES = ['mixed', 'letters'];
 
     /** @var array<string, list<string>> */
     private const TYPES = [
-        'mixed' => ['letter', 'letter-forms', 'haraka', 'word'],
+        // mixed is kept as an alias so existing MCP clients that omit mode, or pass mixed, still work.
+        'mixed' => ['letter'],
         'letters' => ['letter'],
-        'forms' => ['letter-forms'],
-        'marks' => ['haraka'],
-        'words' => ['word'],
     ];
 
     public function __construct(private ScriptRegistry $registry) {}
@@ -102,7 +100,7 @@ class ScriptStudyQueue
     }
 
     /**
-     * Existing New rows and not-yet-created curriculum items, in order, that are unlocked.
+     * Existing New rows and not-yet-created curriculum items, in curriculum order.
      *
      * @param  list<string>  $types
      * @return Collection<int, ScriptReview>
@@ -116,10 +114,6 @@ class ScriptStudyQueue
             if ($upcoming->count() >= $limit) {
                 break;
             }
-            if (! $this->isUnlocked($item, $reviews)) {
-                continue;
-            }
-
             $existing = $reviews->get($item['key']);
             if ($existing === null) {
                 // make() sets user_id (not mass-assignable) so the unsaved item still knows its owner.
@@ -136,35 +130,6 @@ class ScriptStudyQueue
         }
 
         return $upcoming->values();
-    }
-
-    /**
-     * @param  array<string, mixed>  $item
-     * @param  Collection<string, ScriptReview>  $reviews
-     */
-    public function isUnlocked(array $item, Collection $reviews): bool
-    {
-        $required = $item['depends_on'];
-
-        // Words also need the basic short-vowel marks, even if a word happens not to use all of them.
-        if ($item['type'] === 'word') {
-            $required = array_values(array_unique([
-                ...$required,
-                'haraka:fatha',
-                'haraka:damma',
-                'haraka:kasra',
-                'haraka:sukun',
-            ]));
-        }
-
-        foreach ($required as $key) {
-            $review = $reviews->get($key);
-            if ($review === null || $review->state === CardState::New) {
-                return false;
-            }
-        }
-
-        return true;
     }
 
     /**
