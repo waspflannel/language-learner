@@ -10,18 +10,18 @@ small, single-user Anki-style flashcard app for Jaden. Keep it small.
 
 ## Where things live
 
-| Area               | Files                                                                                                               |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------- |
-| Decks + cards CRUD | `routes/decks.php`, `DeckController`, `CardController`, `resources/js/pages/decks/*`, `pages/cards/form.tsx`        |
-| CSV import         | `routes/import.php`, `App\Services\CsvImporter`, `CsvImportController`, `pages/decks/import.tsx`                    |
-| Review (RWKV)      | `routes/review.php`, `App\Services\Review\*`, `ReviewController`, `pages/review/show.tsx`, `rwkv-sidecar/`          |
-| AI sections        | `routes/generation.php`, `App\Services\Generation\*`, `pages/cards/show.tsx`, `components/generated-section.tsx`    |
-| Letter quiz        | `routes/letters.php`, `App\Services\Script\*`, `App\Services\Review\Script*`, `LetterController`, `pages/letters/*` |
-| Reading            | `routes/reading.php`, `App\Services\Reading\*`, `PassageGenerator`, `Passage*Controller`, `pages/reading/*`         |
-| Chat               | `routes/chat.php`, `App\Services\Chat\ChatSessions`, `Chat*Controller`, `pages/chat/*`                              |
-| Credits            | `App\Services\Credits\*`, `Settings\CreditsController`, `pages/settings/credits.tsx`, `components/credit-tick.tsx`  |
+| Area               | Files                                                                                                                                                                                           |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Decks + cards CRUD | `routes/decks.php`, `DeckController`, `CardController`, `resources/js/pages/decks/*`, `pages/cards/form.tsx`                                                                                    |
+| CSV import         | `routes/import.php`, `App\Services\CsvImporter`, `CsvImportController`, `pages/decks/import.tsx`                                                                                                |
+| Review (RWKV)      | `routes/review.php`, `App\Services\Review\*`, `ReviewController`, `pages/review/show.tsx`, `rwkv-sidecar/`                                                                                      |
+| AI sections        | `routes/generation.php`, `App\Services\Generation\*`, `pages/cards/show.tsx`, `components/generated-section.tsx`                                                                                |
+| Letter quiz        | `routes/letters.php`, `App\Services\Script\*`, `App\Services\Review\Script*`, `LetterController`, `pages/letters/*`                                                                             |
+| Reading            | `routes/reading.php`, `App\Services\Reading\*`, `PassageGenerator`, `Passage*Controller`, `pages/reading/*`                                                                                     |
+| Chat               | `routes/chat.php`, `App\Services\Chat\ChatSessions`, `Chat*Controller`, `pages/chat/*`                                                                                                          |
+| Credits            | `App\Services\Credits\*`, `Settings\CreditsController`, `pages/settings/credits.tsx`, `components/credit-tick.tsx`                                                                              |
 | Cloud sync         | `routes/api.php`, `App\Services\Sync\*`, `Models\Concerns\Syncable`, `VerifySyncApiKey`, `Api\*Controller`, `Settings\SyncController`, `pages/settings/sync.tsx`, `components/sync-control.tsx` |
-| MCP server         | `routes/ai.php`, `App\Mcp\Servers\LanguageLearnerServer`, `App\Mcp\Tools\*`                                         |
+| MCP server         | `routes/ai.php`, `App\Mcp\Servers\LanguageLearnerServer`, `App\Mcp\Tools\*`                                                                                                                     |
 
 Web UI and MCP tools share the same services. Business rules go in the service, never duplicated in a controller or tool.
 

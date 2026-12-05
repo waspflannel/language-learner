@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\GeneratedSection;
 use App\Models\ScriptReview;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
@@ -99,9 +100,11 @@ return new class extends Migration
             DB::table('sync_sequence')->where('id', 1)->update(['value' => $seq]);
 
             DB::table($name)->where('id', $row->id)->update([
-                'uuid' => $name === 'script_reviews'
-                    ? ScriptReview::uuidFor($row->language_key, $row->item_key)
-                    : (string) Str::uuid(),
+                'uuid' => match ($name) {
+                    'script_reviews' => ScriptReview::uuidFor($row->language_key, $row->item_key),
+                    'generated_sections' => GeneratedSection::uuidFor((string) DB::table('cards')->where('id', $row->card_id)->value('uuid'), $row->type),
+                    default => (string) Str::uuid(),
+                },
                 'sync_seq' => $seq,
                 'dirty' => ! ($name === 'credit_ledger' && $row->amount > 0),
             ]);

@@ -105,6 +105,31 @@ class ReviewScheduler
     }
 
     /**
+     * Record an answer older than the newest one already logged, without telling the model or moving the item's
+     * schedule. Committing it would make the sidecar replay the whole history now; it replays the merged history
+     * once on its next cursor check instead.
+     */
+    public function recordPastAnswer(Card|ScriptReview $item, Rating $rating, ?int $durationMs, CarbonImmutable $answeredAt, string $logUuid): void
+    {
+        $owner = $this->history->ownerOf($item);
+        $durationMs = $durationMs === null ? null : min(max($durationMs, 0), self::MAX_DURATION_MS);
+
+        DB::transaction(function () use ($item, $owner, $rating, $durationMs, $answeredAt, $logUuid) {
+            $log = $item->reviewLogs()->create([
+                'uuid' => $logUuid,
+                'rating' => $rating,
+                'state_before' => $item->state,
+                'due_after' => $item->due_at ?? $answeredAt,
+                'reviewed_at' => $answeredAt,
+                'duration_ms' => $durationMs,
+                'recall_before' => null,
+            ]);
+
+            $this->credits->earn($owner, $log);
+        });
+    }
+
+    /**
      * Give items that got the fallback interval their real model interval, if the sidecar is reachable.
      * Called on study pages, so the waiting list empties as soon as the sidecar is back.
      *

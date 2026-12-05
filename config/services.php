@@ -40,8 +40,10 @@ return [
         'url' => env('RWKV_URL', 'http://127.0.0.1:8765'),
     ],
 
-    // Cloud sync. Origin sets only SYNC_API_KEY; a client sets both (or saves them in Settings, Sync).
+    // Cloud sync. Origin sets SYNC_ROLE=origin and SYNC_API_KEY; a client sets SYNC_ORIGIN_URL and SYNC_API_KEY
+    // (or saves them in Settings, Sync).
     'sync' => [
+        'role' => env('SYNC_ROLE'),
         'origin_url' => env('SYNC_ORIGIN_URL'),
         'api_key' => env('SYNC_API_KEY'),
     ],

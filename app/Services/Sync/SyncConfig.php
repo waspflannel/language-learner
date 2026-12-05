@@ -7,7 +7,8 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Which sync role this install plays, from env (or the client's saved Sync settings):
- * origin when SYNC_API_KEY is set and no origin URL is, client when an origin URL is set, otherwise neither.
+ * origin only when SYNC_ROLE=origin and SYNC_API_KEY is set (explicit, so a PC with just the key is never origin),
+ * client when it is not origin and has an origin URL and key, otherwise neither.
  * Clients and stand-alone installs track dirty rows; only origin stamps versions and sync_seq.
  */
 class SyncConfig
@@ -29,12 +30,12 @@ class SyncConfig
 
     public static function isClient(): bool
     {
-        return self::originUrl() !== null && self::apiKey() !== null;
+        return ! self::isOrigin() && self::originUrl() !== null && self::apiKey() !== null;
     }
 
     public static function isOrigin(): bool
     {
-        return self::originUrl() === null && config('services.sync.api_key');
+        return config('services.sync.role') === 'origin' && filled(config('services.sync.api_key'));
     }
 
     /**

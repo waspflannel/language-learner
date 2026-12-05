@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Services\Auth\SingleUser;
+use App\Services\Sync\SyncConfig;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -25,6 +26,9 @@ class AuthenticateAsSingleUser
 
     public function handle(Request $request, Closure $next): Response
     {
+        // Origin is internet-facing and API-only, so it must never serve the auto-logged-in web UI.
+        abort_if(SyncConfig::isOrigin(), 404);
+
         if ($request->user() === null) {
             Auth::guard('web')->login($this->singleUser->user());
         }

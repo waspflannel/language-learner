@@ -206,8 +206,9 @@ class ClientSync
             return;
         }
 
-        // Origin moved on too: keep the local edit, take origin's schedule, and ask the user which edit wins.
-        if ($change['version'] > (int) $model->getAttribute('version')) {
+        // Origin's version differs from our base (it moved on, or was restored or swapped): keep the local edit, take
+        // origin's schedule, and ask the user which edit wins.
+        if ($change['version'] !== (int) $model->getAttribute('version')) {
             SyncConflict::query()->updateOrCreate(
                 ['table' => $table, 'uuid' => $change['uuid']],
                 ['base_version' => (int) $model->getAttribute('version'), 'server_data' => $change, 'client_data' => $local],

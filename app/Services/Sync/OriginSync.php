@@ -223,6 +223,13 @@ class OriginSync
 
     private function applyTombstone(Model $model, bool $deleted): void
     {
+        // Settings live on the User row, which has no soft deletes and so no tombstone to apply.
+        if (! method_exists($model, 'trashed')) {
+            $model->save();
+
+            return;
+        }
+
         $isTrashed = $model->getAttribute('deleted_at') !== null;
 
         if (! $deleted || $isTrashed) {
@@ -241,8 +248,10 @@ class OriginSync
      * New word and letter review logs, replayed through the scheduler in answer order. A log origin already has is
      * skipped, so a retried push never reviews twice.
      *
-     * ponytail: a log answered before the item's latest review on origin still schedules from the item's current
-     * state (the sidecar replays the full history on its next cursor check). Fine while one device studies at a
+     * A log older than origin's newest answer is only recorded: committing it would make the sidecar replay the
+     * whole history once per log, so it replays the merged history once on its next cursor check instead.
+     *
+     * ponytail: an out-of-order log leaves the item's schedule as origin has it. Fine while one device studies at a
      * time; rebuild the item's schedule from its full log if devices study the same card offline in parallel.
      *
      * @param  list<Change>  $changes
@@ -253,6 +262,8 @@ class OriginSync
         usort($logs, fn (array $a, array $b) => strcmp((string) $a['data']['reviewed_at'], (string) $b['data']['reviewed_at']));
 
         $accepted = 0;
+        $newest = max(ReviewLog::query()->max('reviewed_at'), ScriptReviewLog::query()->max('reviewed_at'));
+        $newest = $newest === null ? null : CarbonImmutable::parse($newest);
 
         foreach ($logs as $log) {
             if ($this->records->find($log['table'], $log['uuid']) !== null) {
@@ -268,13 +279,16 @@ class OriginSync
                 continue;
             }
 
-            $this->scheduler->review(
-                $item,
-                Rating::from((int) $log['data']['rating']),
-                isset($log['data']['duration_ms']) ? (int) $log['data']['duration_ms'] : null,
-                CarbonImmutable::parse((string) $log['data']['reviewed_at']),
-                $log['uuid'],
-            );
+            $rating = Rating::from((int) $log['data']['rating']);
+            $durationMs = isset($log['data']['duration_ms']) ? (int) $log['data']['duration_ms'] : null;
+            $answeredAt = CarbonImmutable::parse((string) $log['data']['reviewed_at']);
+
+            if ($newest !== null && $answeredAt->lessThan($newest)) {
+                $this->scheduler->recordPastAnswer($item, $rating, $durationMs, $answeredAt, $log['uuid']);
+            } else {
+                $this->scheduler->review($item, $rating, $durationMs, $answeredAt, $log['uuid']);
+                $newest = $answeredAt;
+            }
             $accepted++;
         }
 
