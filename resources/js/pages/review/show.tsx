@@ -1,8 +1,8 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { ArrowLeft, PartyPopper } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { GeneratedSectionView } from '@/components/generated-section';
 import { CreditTick } from '@/components/credit-tick';
+import { LearnMore } from '@/components/learn-more';
 import { RatingButtons } from '@/components/rating-buttons';
 import { SchedulerBanner } from '@/components/scheduler-banner';
 import { TargetText } from '@/components/target-text';
@@ -18,6 +18,7 @@ import type {
     GeneratedSection,
     Rating,
     SchedulingStatus,
+    SectionType,
 } from '@/types/models';
 
 type Counts = { new: number; learning: number; review: number };
@@ -29,6 +30,8 @@ type Props = {
     counts: Counts;
     intervals: Record<Rating, string> | null;
     sections: GeneratedSection[];
+    sectionTypes: SectionType[];
+    aiEnabled: boolean;
 };
 
 export default function ReviewShow({
@@ -38,6 +41,8 @@ export default function ReviewShow({
     counts,
     intervals,
     sections,
+    sectionTypes,
+    aiEnabled,
 }: Props) {
     return (
         <>
@@ -59,12 +64,15 @@ export default function ReviewShow({
                 <CreditTick />
 
                 {card && intervals ? (
-                    // Keyed by card so the revealed state resets for every new card.
+                    // Keyed by card so the revealed state resets for every new card;
+                    // a Learn more generate re-renders the same card, so it stays revealed.
                     <Flashcard
                         key={card.id}
                         card={card}
                         intervals={intervals}
                         sections={sections}
+                        sectionTypes={sectionTypes}
+                        aiEnabled={aiEnabled}
                     />
                 ) : (
                     <DoneSticker deck={deck} counts={counts} />
@@ -118,10 +126,14 @@ function Flashcard({
     card,
     intervals,
     sections,
+    sectionTypes,
+    aiEnabled,
 }: {
     card: Card;
     intervals: Record<Rating, string>;
     sections: GeneratedSection[];
+    sectionTypes: SectionType[];
+    aiEnabled: boolean;
 }) {
     const [revealed, setRevealed] = useState(false);
     const [submitting, setSubmitting] = useState(false);
@@ -198,17 +210,6 @@ function Flashcard({
                                 {card.part_of_speech}
                             </Badge>
                         )}
-
-                        {sections.length > 0 && (
-                            <div className="mt-4 flex w-full flex-col gap-4 text-left">
-                                {sections.map((section) => (
-                                    <GeneratedSectionView
-                                        key={section.id}
-                                        section={section}
-                                    />
-                                ))}
-                            </div>
-                        )}
                     </div>
                 )}
             </article>
@@ -230,6 +231,16 @@ function Flashcard({
                         Space
                     </kbd>
                 </Button>
+            )}
+
+            {/* Below the rating buttons so rating stays one tap after reveal. */}
+            {revealed && (
+                <LearnMore
+                    card={card}
+                    sections={sections}
+                    sectionTypes={sectionTypes}
+                    aiEnabled={aiEnabled}
+                />
             )}
         </div>
     );
