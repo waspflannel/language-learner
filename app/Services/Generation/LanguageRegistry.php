@@ -148,6 +148,21 @@ class LanguageRegistry
     }
 
     /**
+     * Section types shaped for the Learn more chips on the card and review pages.
+     *
+     * @return list<array{key: string, label: string}>
+     */
+    public function sectionTypeOptionsFor(Card $card): array
+    {
+        $types = $this->sectionTypesFor($card);
+
+        return array_map(
+            fn (string $key) => ['key' => $key, 'label' => $types[$key]],
+            array_keys($types),
+        );
+    }
+
+    /**
      * Everything the generator needs to prompt for one section, or null when
      * the type isn't offered for this card.
      *

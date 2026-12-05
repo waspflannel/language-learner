@@ -14,15 +14,11 @@ class CardShowController extends Controller
     {
         abort_unless($card->deck->user_id === $request->user()->id, 404);
 
-        $sectionTypes = collect($registry->sectionTypesFor($card))
-            ->map(fn (string $label, string $key) => ['key' => $key, 'label' => $label])
-            ->values();
-
         return Inertia::render('cards/show', [
             'card' => $card,
             'deck' => $card->deck,
             'sections' => $card->sections()->oldest()->get(),
-            'sectionTypes' => $sectionTypes,
+            'sectionTypes' => $registry->sectionTypeOptionsFor($card),
             'aiEnabled' => filled(config('services.anthropic.key')),
         ]);
     }

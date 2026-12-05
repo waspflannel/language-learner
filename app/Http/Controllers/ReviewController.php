@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Enums\Rating;
 use App\Models\Card;
 use App\Models\Deck;
+use App\Services\Generation\LanguageRegistry;
 use App\Services\Review\ReviewScheduler;
 use App\Services\Review\StudyQueue;
 use Illuminate\Http\RedirectResponse;
@@ -15,7 +16,7 @@ use Inertia\Response;
 
 class ReviewController extends Controller
 {
-    public function show(Request $request, Deck $deck, StudyQueue $queue, ReviewScheduler $scheduler): Response
+    public function show(Request $request, Deck $deck, StudyQueue $queue, ReviewScheduler $scheduler, LanguageRegistry $registry): Response
     {
         abort_unless($deck->user_id === $request->user()->id, 404);
 
@@ -29,7 +30,9 @@ class ReviewController extends Controller
             'card' => $card,
             'counts' => $queue->counts($deck),
             'intervals' => $card ? $scheduler->previewIntervals($card) : null,
-            'sections' => $card ? $card->sections : [],
+            'sections' => $card ? $card->sections()->oldest()->get() : [],
+            'sectionTypes' => $card ? $registry->sectionTypeOptionsFor($card) : [],
+            'aiEnabled' => filled(config('services.anthropic.key')),
         ]);
     }
 
