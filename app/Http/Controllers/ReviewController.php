@@ -51,10 +51,10 @@ class ReviewController extends Controller
             'duration_ms' => ['nullable', 'integer', 'min:0', 'max:3600000'],
         ]);
 
-        // The card moved on since the page was rendered (double submit, stale tab): don't rate it twice.
-        // ponytail: check-then-write, not atomic; fine for one user, use a conditional UPDATE on reps if requests ever run in parallel.
         session()->forget("review.card.{$card->deck_id}");
 
+        // The card moved on since the page was rendered (double submit, stale tab): don't rate it twice.
+        // ponytail: check-then-write, not atomic; fine for one user, use a conditional UPDATE on reps if requests ever run in parallel.
         if ((int) $validated['reps'] !== $card->reps) {
             return to_route('review.show', $card->deck_id);
         }
