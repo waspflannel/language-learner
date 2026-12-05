@@ -190,6 +190,10 @@ function postSection(card: Card, type: string): Promise<boolean> {
                 onError: () => {
                     ok = false;
                 },
+                // Interrupted (e.g. the card was rated mid-generation): stop the loop so the next POST can't cancel the rating.
+                onCancel: () => {
+                    ok = false;
+                },
                 onFinish: () => resolve(ok),
             },
         );
