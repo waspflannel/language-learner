@@ -20,6 +20,7 @@ small, single-user Anki-style flashcard app for Jaden. Keep it small.
 | Reading            | `routes/reading.php`, `App\Services\Reading\*`, `PassageGenerator`, `Passage*Controller`, `pages/reading/*`         |
 | Chat               | `routes/chat.php`, `App\Services\Chat\ChatSessions`, `Chat*Controller`, `pages/chat/*`                              |
 | Credits            | `App\Services\Credits\*`, `Settings\CreditsController`, `pages/settings/credits.tsx`, `components/credit-tick.tsx`  |
+| Cloud sync         | `routes/api.php`, `App\Services\Sync\*`, `Models\Concerns\Syncable`, `VerifySyncApiKey`, `Api\*Controller`, `Settings\SyncController`, `pages/settings/sync.tsx`, `components/sync-control.tsx` |
 | MCP server         | `routes/ai.php`, `App\Mcp\Servers\LanguageLearnerServer`, `App\Mcp\Tools\*`                                         |
 
 Web UI and MCP tools share the same services. Business rules go in the service, never duplicated in a controller or tool.

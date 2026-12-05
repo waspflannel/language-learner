@@ -2,9 +2,11 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\Syncable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
 
 /**
@@ -15,6 +17,11 @@ use Illuminate\Support\Carbon;
  * a card added or deleted later shows up correctly.
  *
  * @property int $id
+ * @property string $uuid
+ * @property int $version
+ * @property int $sync_seq
+ * @property bool $dirty
+ * @property Carbon|null $deleted_at
  * @property int $user_id
  * @property int|null $deck_id
  * @property string $language
@@ -35,6 +42,8 @@ use Illuminate\Support\Carbon;
 #[Fillable(['deck_id', 'language', 'title', 'source', 'topic', 'level', 'body', 'romanized', 'translation', 'tokens', 'model'])]
 class Passage extends Model
 {
+    use SoftDeletes, Syncable;
+
     public const SOURCE_MANUAL = 'manual';
 
     public const SOURCE_GENERATED = 'generated';

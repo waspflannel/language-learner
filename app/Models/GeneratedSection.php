@@ -2,9 +2,11 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\Syncable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
 
 /**
@@ -12,6 +14,11 @@ use Illuminate\Support\Carbon;
  * Generated once on demand and cached; regenerating overwrites the row.
  *
  * @property int $id
+ * @property string $uuid
+ * @property int $version
+ * @property int $sync_seq
+ * @property bool $dirty
+ * @property Carbon|null $deleted_at
  * @property int $card_id
  * @property string $type
  * @property array<string, mixed> $content
@@ -23,6 +30,8 @@ use Illuminate\Support\Carbon;
 #[Fillable(['type', 'content', 'rendered', 'model'])]
 class GeneratedSection extends Model
 {
+    use SoftDeletes, Syncable;
+
     /**
      * @return array<string, string>
      */

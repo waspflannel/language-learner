@@ -62,13 +62,14 @@ class ReviewScheduler
 
     /**
      * Record an answer: tell the model, then persist the item's new schedule, a review log and the credits it earned.
+     * $logUuid names the log when the answer came from another device (sync push, phone), so a retry is a no-op.
      *
      * @template TItem of Card|ScriptReview
      *
      * @param  TItem  $item
      * @return array{item: TItem, credits: float}
      */
-    public function review(Card|ScriptReview $item, Rating $rating, ?int $durationMs = null, ?\DateTimeInterface $now = null): array
+    public function review(Card|ScriptReview $item, Rating $rating, ?int $durationMs = null, ?\DateTimeInterface $now = null, ?string $logUuid = null): array
     {
         $now = CarbonImmutable::instance($now ?? now());
         $owner = $this->history->ownerOf($item);
@@ -78,7 +79,7 @@ class ReviewScheduler
         $committed = $this->rwkv->commit($owner, $this->history->eventFor($item, $rating, $now, $durationMs));
         $next = $this->nextSchedule($item, $rating, $now, $committed['interval_days'] ?? null);
 
-        $earned = DB::transaction(function () use ($item, $owner, $rating, $now, $stateBefore, $durationMs, $next, $committed) {
+        $earned = DB::transaction(function () use ($item, $owner, $rating, $now, $stateBefore, $durationMs, $next, $committed, $logUuid) {
             $item->forceFill([
                 ...$next,
                 'last_reviewed_at' => $now,
@@ -87,6 +88,7 @@ class ReviewScheduler
             ])->save();
 
             $log = $item->reviewLogs()->create([
+                'uuid' => $logUuid,
                 'rating' => $rating,
                 'state_before' => $stateBefore,
                 'due_after' => $next['due_at'],

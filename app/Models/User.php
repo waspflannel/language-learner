@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\Syncable;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -15,6 +16,10 @@ use Laravel\Passport\HasApiTokens;
 
 /**
  * @property int $id
+ * @property string $uuid
+ * @property int $version
+ * @property int $sync_seq
+ * @property bool $dirty
  * @property string $name
  * @property string $email
  * @property Carbon|null $email_verified_at
@@ -32,7 +37,7 @@ use Laravel\Passport\HasApiTokens;
 class User extends Authenticatable implements OAuthenticatable
 {
     /** @use HasFactory<UserFactory> */
-    use HasApiTokens, HasFactory, Notifiable;
+    use HasApiTokens, HasFactory, Notifiable, Syncable;
 
     /**
      * Get the attributes that should be cast.

@@ -1,5 +1,6 @@
 import { Link, usePage } from '@inertiajs/react';
 import { Layers } from 'lucide-react';
+import { SyncControl } from '@/components/sync-control';
 import { useCurrentUrl } from '@/hooks/use-current-url';
 import { cn } from '@/lib/utils';
 import type { BreadcrumbItem } from '@/types';
@@ -66,7 +67,8 @@ export default function AppLayout({
                     </div>
 
                     {auth.user && (
-                        <nav className="font-display text-base font-extrabold sm:text-lg">
+                        <nav className="flex items-center gap-1 font-display text-base font-extrabold sm:gap-3 sm:text-lg">
+                            <SyncControl />
                             <NavLink
                                 href="/settings/study"
                                 current={isCurrentOrParentUrl('/settings')}

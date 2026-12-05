@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\CardState;
 use App\Enums\Rating;
+use App\Models\Concerns\Syncable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -11,6 +12,10 @@ use Illuminate\Support\Carbon;
 
 /**
  * @property int $id
+ * @property string $uuid
+ * @property int $version
+ * @property int $sync_seq
+ * @property bool $dirty
  * @property int $script_review_id
  * @property Rating $rating
  * @property CardState $state_before
@@ -19,9 +24,11 @@ use Illuminate\Support\Carbon;
  * @property int|null $duration_ms
  * @property float|null $recall_before
  */
-#[Fillable(['rating', 'state_before', 'due_after', 'reviewed_at', 'duration_ms', 'recall_before'])]
+#[Fillable(['uuid', 'rating', 'state_before', 'due_after', 'reviewed_at', 'duration_ms', 'recall_before'])]
 class ScriptReviewLog extends Model
 {
+    use Syncable;
+
     public $timestamps = false;
 
     /**
