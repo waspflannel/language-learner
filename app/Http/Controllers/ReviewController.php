@@ -36,7 +36,7 @@ class ReviewController extends Controller
             'scheduling' => $scheduling,
             'deck' => $deck,
             'card' => $card,
-            'counts' => $queue->counts($deck),
+            'counts' => $queue->counts($deck, $mode),
             'intervals' => $card ? $scheduler->previewIntervals($card) : null,
             'sections' => $card ? $card->sections()->oldest()->get() : [],
             'sectionTypes' => $card ? $registry->sectionTypeOptionsFor($card) : [],

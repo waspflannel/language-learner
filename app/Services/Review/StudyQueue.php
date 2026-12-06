@@ -46,7 +46,7 @@ class StudyQueue
             return null;
         }
 
-        // ponytail: an Again in Study more pays 0 but sends the card to relearning, which then comes due and pays
+        // ponytail: an Again in Re-practise (StudyMode::More) pays 0 but sends the card to relearning, which then comes due and pays
         // normally, so extra practice can farm ~1 credit per card per 10 min; cap credits per card per day in
         // CreditLedger::earn if that ever matters.
 
@@ -89,10 +89,12 @@ class StudyQueue
     /**
      * @return array{new:int, learning:int, review:int} counts available right now
      */
-    public function counts(Deck $deck): array
+    public function counts(Deck $deck, StudyMode $mode = StudyMode::Due): array
     {
         return [
-            'new' => min($this->newCards($deck)->count(), $this->remainingNewBudget($deck)),
+            'new' => $mode === StudyMode::New
+                ? $this->newCards($deck)->count()
+                : min($this->newCards($deck)->count(), $this->remainingNewBudget($deck)),
             'learning' => $this->learningDue($deck)->count(),
             'review' => $this->reviewDue($deck)->count(),
         ];

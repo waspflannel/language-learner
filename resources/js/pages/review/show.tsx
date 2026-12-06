@@ -354,7 +354,7 @@ function DoneSticker({
                     {hasNewCards &&
                         "Learn new cards goes past today's new-card limit and earns credits as usual. "}
                     {hasSeenCards &&
-                        "Re-practise goes over cards you've seen for no credits."}
+                        "Re-practise goes over cards you've seen; ones that aren't due earn no credits."}
                 </p>
             )}
         </div>

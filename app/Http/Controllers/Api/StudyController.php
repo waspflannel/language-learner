@@ -41,7 +41,7 @@ class StudyController extends Controller
             'has_seen_cards' => $queue->hasSeenCards($deck),
             'card' => $card === null ? null : new CardResource($card->load(['sections' => fn ($query) => $query->oldest()])),
             'intervals' => $card === null ? null : $scheduler->previewIntervals($card),
-            'counts' => $queue->counts($deck),
+            'counts' => $queue->counts($deck, $mode),
             'scheduling' => $scheduling,
             'section_types' => $card === null ? [] : $registry->sectionTypeOptionsFor($card),
             'ai_enabled' => $claude->isConfigured(),
@@ -66,7 +66,7 @@ class StudyController extends Controller
 
         $result = $queue->review($card, Rating::from((int) $request->validated('rating')), $request->validated('duration_ms'), StudyMode::fromFlags($request->boolean('more'), $request->boolean('new')));
         if ($result === null) {
-            return response()->json(['message' => 'This card is not due. Send more=true to practise a seen card for no credits, or new=true to learn a new card past the daily limit.', 'reason' => 'not_due'], 409);
+            return response()->json(['message' => 'This card is not due. Send more=true to practise a seen card for no credits, or new=true (alone) to learn a new card past the daily limit.', 'reason' => 'not_due'], 409);
         }
 
         return response()->json(['data' => [
