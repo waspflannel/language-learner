@@ -4,6 +4,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::redirect('/', '/decks')->name('home');
 
+require __DIR__.'/access.php';
 require __DIR__.'/settings.php';
 require __DIR__.'/decks.php';
 require __DIR__.'/import.php';

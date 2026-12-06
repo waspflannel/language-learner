@@ -2,13 +2,12 @@
 
 namespace App\Http\Controllers;
 
-use App\Enums\PartOfSpeech;
+use App\Http\Requests\CardRequest;
 use App\Models\Card;
 use App\Models\Deck;
 use App\Services\Generation\LanguageRegistry;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -25,11 +24,11 @@ class CardController extends Controller
         ]);
     }
 
-    public function store(Request $request, Deck $deck): RedirectResponse
+    public function store(CardRequest $request, Deck $deck): RedirectResponse
     {
         $this->ensureDeckOwnedBy($request, $deck);
 
-        $deck->cards()->create($request->validate($this->rules()));
+        $deck->cards()->create($request->validated());
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Card added.']);
 
@@ -49,11 +48,11 @@ class CardController extends Controller
         ]);
     }
 
-    public function update(Request $request, Card $card): RedirectResponse
+    public function update(CardRequest $request, Card $card): RedirectResponse
     {
         $this->ensureDeckOwnedBy($request, $card->deck);
 
-        $card->update($request->validate($this->rules()));
+        $card->update($request->validated());
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Card saved.']);
 
@@ -69,19 +68,6 @@ class CardController extends Controller
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Card deleted.']);
 
         return back();
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function rules(): array
-    {
-        return [
-            'word' => ['required', 'string', 'max:255'],
-            'romanized' => ['nullable', 'string', 'max:255'],
-            'translation' => ['required', 'string', 'max:255'],
-            'part_of_speech' => ['nullable', Rule::enum(PartOfSpeech::class)],
-        ];
     }
 
     private function ensureDeckOwnedBy(Request $request, Deck $deck): void

@@ -15,6 +15,12 @@ return [
 
     'name' => env('APP_NAME', 'Laravel'),
 
+    // The one shared secret for the website (/access) and the /api/v1 bearer token. Empty = no gate (local dev).
+    'access_key' => env('APP_ACCESS_KEY', ''),
+
+    // Proxies whose X-Forwarded-* headers are trusted. '*' only behind a load balancer that strips client-sent ones.
+    'trusted_proxies' => env('TRUSTED_PROXIES', '*'),
+
     /*
     |--------------------------------------------------------------------------
     | Application Environment

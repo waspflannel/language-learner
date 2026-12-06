@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\DeckRequest;
 use App\Models\Deck;
 use App\Services\Review\StudyQueue;
 use Illuminate\Http\RedirectResponse;
@@ -31,9 +32,9 @@ class DeckController extends Controller
         return Inertia::render('decks/form', ['deck' => null]);
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(DeckRequest $request): RedirectResponse
     {
-        $deck = $request->user()->decks()->create($request->validate($this->rules()));
+        $deck = $request->user()->decks()->create($request->validated());
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Deck created.']);
 
@@ -69,11 +70,11 @@ class DeckController extends Controller
         return Inertia::render('decks/form', ['deck' => $deck]);
     }
 
-    public function update(Request $request, Deck $deck): RedirectResponse
+    public function update(DeckRequest $request, Deck $deck): RedirectResponse
     {
         $this->ensureOwnedBy($request, $deck);
 
-        $deck->update($request->validate($this->rules()));
+        $deck->update($request->validated());
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Deck saved.']);
 
@@ -89,19 +90,6 @@ class DeckController extends Controller
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Deck deleted.']);
 
         return to_route('decks.index');
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function rules(): array
-    {
-        return [
-            'name' => ['required', 'string', 'max:255'],
-            'language' => ['required', 'string', 'max:255'],
-            'description' => ['nullable', 'string', 'max:2000'],
-            'new_cards_per_day' => ['required', 'integer', 'min:1', 'max:500'],
-        ];
     }
 
     private function ensureOwnedBy(Request $request, Deck $deck): void

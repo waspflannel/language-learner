@@ -5,22 +5,23 @@ small, single-user Anki-style flashcard app for Jaden. Keep it small.
 
 ## Stack
 
-- Laravel 13, SQLite, Passport (OAuth for MCP), `laravel/mcp`. Local single-user app: `AuthenticateAsSingleUser` signs in the one user on every web request (no login page). Put that behind real auth if the app is ever exposed online.
+- Laravel 13, SQLite, Passport (OAuth for MCP), `laravel/mcp`. Single-user app with no accounts: one shared `APP_ACCESS_KEY` gates everything. Browsers enter it once on `/access` (`RequireAccessKey`, remembered cookie), then `AuthenticateAsSingleUser` signs in the one user; the Android app sends it as a Bearer token to `/api/v1` (`AuthenticateWithAccessKey`). Empty key = no gate (local dev).
 - Inertia 3 + React 19 + TypeScript + Tailwind 4 (Laravel React starter kit), Wayfinder typed routes, vite-plus (`vp`).
 
 ## Where things live
 
-| Area               | Files                                                                                                               |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------- |
-| Decks + cards CRUD | `routes/decks.php`, `DeckController`, `CardController`, `resources/js/pages/decks/*`, `pages/cards/form.tsx`        |
-| CSV import         | `routes/import.php`, `App\Services\CsvImporter`, `CsvImportController`, `pages/decks/import.tsx`                    |
-| Review (RWKV)      | `routes/review.php`, `App\Services\Review\*`, `ReviewController`, `pages/review/show.tsx`, `rwkv-sidecar/`          |
-| AI sections        | `routes/generation.php`, `App\Services\Generation\*`, `pages/cards/show.tsx`, `components/generated-section.tsx`    |
-| Letter quiz        | `routes/letters.php`, `App\Services\Script\*`, `App\Services\Review\Script*`, `LetterController`, `pages/letters/*` |
-| Reading            | `routes/reading.php`, `App\Services\Reading\*`, `PassageGenerator`, `Passage*Controller`, `pages/reading/*`         |
-| Chat               | `routes/chat.php`, `App\Services\Chat\ChatSessions`, `Chat*Controller`, `pages/chat/*`                              |
-| Credits            | `App\Services\Credits\*`, `Settings\CreditsController`, `pages/settings/credits.tsx`, `components/credit-tick.tsx`  |
-| MCP server         | `routes/ai.php`, `App\Mcp\Servers\LanguageLearnerServer`, `App\Mcp\Tools\*`                                         |
+| Area               | Files                                                                                                                                                                                                       |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Decks + cards CRUD | `routes/decks.php`, `DeckController`, `CardController`, `resources/js/pages/decks/*`, `pages/cards/form.tsx`                                                                                                |
+| CSV import         | `routes/import.php`, `App\Services\CsvImporter`, `CsvImportController`, `pages/decks/import.tsx`                                                                                                            |
+| Review (RWKV)      | `routes/review.php`, `App\Services\Review\*`, `ReviewController`, `pages/review/show.tsx`, `rwkv-sidecar/`                                                                                                  |
+| AI sections        | `routes/generation.php`, `App\Services\Generation\*`, `pages/cards/show.tsx`, `components/generated-section.tsx`                                                                                            |
+| Letter quiz        | `routes/letters.php`, `App\Services\Script\*`, `App\Services\Review\Script*`, `LetterController`, `pages/letters/*`                                                                                         |
+| Reading            | `routes/reading.php`, `App\Services\Reading\*`, `PassageGenerator`, `Passage*Controller`, `pages/reading/*`                                                                                                 |
+| Chat               | `routes/chat.php`, `App\Services\Chat\ChatSessions`, `Chat*Controller`, `pages/chat/*`                                                                                                                      |
+| Credits            | `App\Services\Credits\*`, `Settings\CreditsController`, `pages/settings/credits.tsx`, `components/credit-tick.tsx`                                                                                          |
+| Access + API       | `routes/access.php`, `routes/api.php`, `AccessKey`, `RequireAccessKey`, `AuthenticateWithAccessKey`, `ReplayIdempotentRequest`, `Api\*Controller`, `Http\Resources\*`, `Requests\Api\*`, `pages/access.tsx` |
+| MCP server         | `routes/ai.php`, `App\Mcp\Servers\LanguageLearnerServer`, `App\Mcp\Tools\*`                                                                                                                                 |
 
 Web UI and MCP tools share the same services. Business rules go in the service, never duplicated in a controller or tool.
 
