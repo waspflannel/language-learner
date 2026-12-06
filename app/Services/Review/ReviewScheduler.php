@@ -66,9 +66,10 @@ class ReviewScheduler
      * @template TItem of Card|ScriptReview
      *
      * @param  TItem  $item
+     * @param  bool  $earnsCredits  false for extra practice on an item that wasn't due
      * @return array{item: TItem, credits: float}
      */
-    public function review(Card|ScriptReview $item, Rating $rating, ?int $durationMs = null, ?\DateTimeInterface $now = null): array
+    public function review(Card|ScriptReview $item, Rating $rating, ?int $durationMs = null, ?\DateTimeInterface $now = null, bool $earnsCredits = true): array
     {
         $now = CarbonImmutable::instance($now ?? now());
         $owner = $this->history->ownerOf($item);
@@ -78,7 +79,7 @@ class ReviewScheduler
         $committed = $this->rwkv->commit($owner, $this->history->eventFor($item, $rating, $now, $durationMs));
         $next = $this->nextSchedule($item, $rating, $now, $committed['interval_days'] ?? null);
 
-        $earned = DB::transaction(function () use ($item, $owner, $rating, $now, $stateBefore, $durationMs, $next, $committed) {
+        $earned = DB::transaction(function () use ($item, $owner, $rating, $now, $stateBefore, $durationMs, $next, $committed, $earnsCredits) {
             $item->forceFill([
                 ...$next,
                 'last_reviewed_at' => $now,
@@ -96,10 +97,10 @@ class ReviewScheduler
                 'recall_before' => $committed['recall_before'] ?? null,
             ]);
 
-            return $this->credits->earn($owner, $log);
+            return $earnsCredits ? $this->credits->earn($owner, $log)->amount : 0.0;
         });
 
-        return ['item' => $item->refresh(), 'credits' => $earned->amount];
+        return ['item' => $item->refresh(), 'credits' => $earned];
     }
 
     /**
