@@ -1,5 +1,5 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { ArrowLeft, Home, PartyPopper, Repeat } from 'lucide-react';
+import { ArrowLeft, Home, PartyPopper, Repeat, Sparkles } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { CreditTick } from '@/components/credit-tick';
 import { LearnMore } from '@/components/learn-more';
@@ -24,6 +24,8 @@ import type {
 
 type Counts = { new: number; learning: number; review: number };
 
+type StudyMode = 'due' | 'more' | 'new';
+
 type Props = {
     scheduling: SchedulingStatus;
     deck: Deck;
@@ -33,9 +35,10 @@ type Props = {
     sections: GeneratedSection[];
     sectionTypes: SectionType[];
     aiEnabled: boolean;
-    more: boolean;
+    mode: StudyMode;
     practice: boolean;
-    hasCards: boolean;
+    hasSeenCards: boolean;
+    hasNewCards: boolean;
 };
 
 export default function ReviewShow({
@@ -47,9 +50,10 @@ export default function ReviewShow({
     sections,
     sectionTypes,
     aiEnabled,
-    more,
+    mode,
     practice,
-    hasCards,
+    hasSeenCards,
+    hasNewCards,
 }: Props) {
     return (
         <>
@@ -76,7 +80,7 @@ export default function ReviewShow({
                     <Flashcard
                         key={`${card.id}-${card.reps}`}
                         card={card}
-                        more={more}
+                        mode={mode}
                         practice={practice}
                         intervals={intervals}
                         sections={sections}
@@ -84,7 +88,11 @@ export default function ReviewShow({
                         aiEnabled={aiEnabled}
                     />
                 ) : (
-                    <DoneSticker deck={deck} hasCards={hasCards} />
+                    <DoneSticker
+                        deck={deck}
+                        hasSeenCards={hasSeenCards}
+                        hasNewCards={hasNewCards}
+                    />
                 )}
             </div>
         </>
@@ -133,7 +141,7 @@ function CountPills({ counts }: { counts: Counts }) {
 
 function Flashcard({
     card,
-    more,
+    mode,
     practice,
     intervals,
     sections,
@@ -141,7 +149,7 @@ function Flashcard({
     aiEnabled,
 }: {
     card: Card;
-    more: boolean;
+    mode: StudyMode;
     practice: boolean;
     intervals: Record<Rating, string>;
     sections: GeneratedSection[];
@@ -164,7 +172,13 @@ function Flashcard({
         router.post(
             storeReview(card.id).url,
             // reps lets the server drop a second submit for a card already rated (double tap, back + resubmit).
-            { rating, reps: card.reps, duration_ms: answerTime(), more },
+            {
+                rating,
+                reps: card.reps,
+                duration_ms: answerTime(),
+                more: mode === 'more',
+                new: mode === 'new',
+            },
             {
                 preserveScroll: true,
                 onFinish: () => {
@@ -270,7 +284,15 @@ function Flashcard({
     );
 }
 
-function DoneSticker({ deck, hasCards }: { deck: Deck; hasCards: boolean }) {
+function DoneSticker({
+    deck,
+    hasSeenCards,
+    hasNewCards,
+}: {
+    deck: Deck;
+    hasSeenCards: boolean;
+    hasNewCards: boolean;
+}) {
     return (
         <div className="flex flex-col items-center gap-4 sticker bg-sunny px-6 py-12 text-center text-ink">
             <PartyPopper className="size-16 -rotate-12" strokeWidth={2.5} />
@@ -281,16 +303,37 @@ function DoneSticker({ deck, hasCards }: { deck: Deck; hasCards: boolean }) {
                 Nothing left to study right now. Learning cards come back in a
                 few minutes, reviews tomorrow.
             </p>
-            <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
-                {hasCards && (
+            <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:flex-wrap sm:justify-center">
+                {hasNewCards && (
                     <Button asChild size="lg" className="h-14 text-lg">
+                        <Link
+                            href={
+                                showReview(deck.id, { query: { new: 1 } }).url
+                            }
+                        >
+                            <Sparkles strokeWidth={3} />
+                            Learn new cards
+                        </Link>
+                    </Button>
+                )}
+                {hasSeenCards && (
+                    <Button
+                        asChild
+                        size="lg"
+                        variant={hasNewCards ? 'outline' : 'default'}
+                        className={cn(
+                            'h-14 text-lg',
+                            hasNewCards &&
+                                'bg-white text-ink hover:bg-white/80 dark:bg-white dark:hover:bg-white/80',
+                        )}
+                    >
                         <Link
                             href={
                                 showReview(deck.id, { query: { more: 1 } }).url
                             }
                         >
                             <Repeat strokeWidth={3} />
-                            Study more
+                            Re-practise
                         </Link>
                     </Button>
                 )}
@@ -306,10 +349,12 @@ function DoneSticker({ deck, hasCards }: { deck: Deck; hasCards: boolean }) {
                     </Link>
                 </Button>
             </div>
-            {hasCards && (
+            {(hasNewCards || hasSeenCards) && (
                 <p className="text-sm font-semibold">
-                    Study more re-practises cards you've seen. It doesn't earn
-                    credits.
+                    {hasNewCards &&
+                        "Learn new cards goes past today's new-card limit and earns credits as usual. "}
+                    {hasSeenCards &&
+                        "Re-practise goes over cards you've seen for no credits."}
                 </p>
             )}
         </div>

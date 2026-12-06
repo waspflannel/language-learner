@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Enums\Rating;
+use App\Enums\StudyMode;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\ReviewRequest;
 use App\Http\Resources\CardResource;
@@ -20,7 +21,9 @@ class StudyController extends Controller
 {
     /**
      * The next due card with the interval each rating would give it, like the website's review page.
-     * `done` is true when nothing is due; `?more=1` then serves extra practice cards (no credits).
+     * `done` is true when nothing is left. `?new=1` keeps learning unseen cards past today's new-card limit (credits as
+     * usual); `?more=1` re-practises seen cards (no credits for cards that aren't due). `mode` echoes the mode served
+     * (`due`, `more` or `new`); `has_new_cards` / `has_seen_cards` say which of those would serve anything.
      */
     public function next(Request $request, Deck $deck, StudyQueue $queue, ReviewScheduler $scheduler, LanguageRegistry $registry, ClaudeJsonClient $claude): JsonResponse
     {
@@ -28,10 +31,14 @@ class StudyController extends Controller
 
         // Catch up first, so items waiting on a fallback interval are rescheduled before we pick the next card.
         $scheduling = $scheduler->catchUp($request->user());
-        $card = $queue->nextCard($deck, $request->boolean('more'));
+        $mode = StudyMode::fromFlags($request->boolean('more'), $request->boolean('new'));
+        $card = $queue->nextCard($deck, $mode);
 
         return response()->json(['data' => [
+            'mode' => $mode->value,
             'done' => $card === null,
+            'has_new_cards' => $queue->hasNewCards($deck),
+            'has_seen_cards' => $queue->hasSeenCards($deck),
             'card' => $card === null ? null : new CardResource($card->load(['sections' => fn ($query) => $query->oldest()])),
             'intervals' => $card === null ? null : $scheduler->previewIntervals($card),
             'counts' => $queue->counts($deck),
@@ -57,9 +64,9 @@ class StudyController extends Controller
             return response()->json(['message' => 'This card was already reviewed elsewhere. Fetch the next card.', 'reason' => 'stale'], 409);
         }
 
-        $result = $queue->review($card, Rating::from((int) $request->validated('rating')), $request->validated('duration_ms'), $request->boolean('more'));
+        $result = $queue->review($card, Rating::from((int) $request->validated('rating')), $request->validated('duration_ms'), StudyMode::fromFlags($request->boolean('more'), $request->boolean('new')));
         if ($result === null) {
-            return response()->json(['message' => 'This card is not due. Send more=true to practise it for no credits.', 'reason' => 'not_due'], 409);
+            return response()->json(['message' => 'This card is not due. Send more=true to practise a seen card for no credits, or new=true to learn a new card past the daily limit.', 'reason' => 'not_due'], 409);
         }
 
         return response()->json(['data' => [
