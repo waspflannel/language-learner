@@ -3,19 +3,19 @@
 namespace App\Mcp\Tools;
 
 use App\Enums\Rating;
-use App\Services\Review\ReviewScheduler;
+use App\Services\Review\StudyQueue;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
 use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Tool;
 
-#[Description('Record a review of a card and reschedule it with the RWKV scheduler. rating: "again" (forgot), "hard", "good", or "easy", or 1-4. Pass duration_ms (how long the user took to answer) when you know it. Returns the card\'s new state and due date; needs_reschedule true means the scheduler was offline and the card got a 1-day placeholder interval. credits_earned is how many credits this review added to the balance.')]
+#[Description('Record a review of a card and reschedule it with the RWKV scheduler. rating: "again" (forgot), "hard", "good", or "easy", or 1-4. Pass duration_ms (how long the user took to answer) when you know it. Returns the card\'s new state and due date; needs_reschedule true means the scheduler was offline and the card got a 1-day placeholder interval. credits_earned is how many credits this review added to the balance (0 for a card that was not due yet: extra practice earns nothing).')]
 class SubmitReview extends Tool
 {
     use InteractsWithOwnedRecords;
 
-    public function handle(Request $request, ReviewScheduler $scheduler): Response
+    public function handle(Request $request, StudyQueue $queue): Response
     {
         $data = $request->validate([
             'card_id' => ['required', 'integer'],
@@ -38,7 +38,12 @@ class SubmitReview extends Tool
             return Response::error("Card {$data['card_id']} not found.");
         }
 
-        ['item' => $card, 'credits' => $credits] = $scheduler->review($card, $rating, $data['duration_ms'] ?? null);
+        // MCP has no done screen to opt in from, so a seen card that isn't due is always extra practice: rated, no credits.
+        $review = $queue->review($card, $rating, $data['duration_ms'] ?? null, more: true);
+        if ($review === null) {
+            return Response::error("Card {$data['card_id']} is new and today's new-card limit is used up.");
+        }
+        ['item' => $card, 'credits' => $credits] = $review;
 
         return Response::json(['rating' => strtolower($rating->name)] + $this->cardData($card) + [
             'needs_reschedule' => $card->needs_reschedule,

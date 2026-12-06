@@ -1,6 +1,6 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { ArrowLeft, PartyPopper } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { ArrowLeft, Home, PartyPopper, Repeat } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import { CreditTick } from '@/components/credit-tick';
 import { LearnMore } from '@/components/learn-more';
 import { RatingButtons } from '@/components/rating-buttons';
@@ -10,8 +10,9 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useAnswerTimer } from '@/hooks/use-answer-timer';
 import { cn } from '@/lib/utils';
+import { home } from '@/routes';
 import { show as showDeck } from '@/routes/decks';
-import { store as storeReview } from '@/routes/review';
+import { show as showReview, store as storeReview } from '@/routes/review';
 import type {
     Card,
     Deck,
@@ -32,6 +33,9 @@ type Props = {
     sections: GeneratedSection[];
     sectionTypes: SectionType[];
     aiEnabled: boolean;
+    more: boolean;
+    practice: boolean;
+    hasCards: boolean;
 };
 
 export default function ReviewShow({
@@ -43,6 +47,9 @@ export default function ReviewShow({
     sections,
     sectionTypes,
     aiEnabled,
+    more,
+    practice,
+    hasCards,
 }: Props) {
     return (
         <>
@@ -64,18 +71,20 @@ export default function ReviewShow({
                 <CreditTick />
 
                 {card && intervals ? (
-                    // Keyed by card so the revealed state resets for every new card;
-                    // a Learn more generate re-renders the same card, so it stays revealed.
+                    // Keyed by card and reps so the revealed state resets for every answer
+                    // (extra practice can repeat a card); a Learn more generate keeps both, so it stays revealed.
                     <Flashcard
-                        key={card.id}
+                        key={`${card.id}-${card.reps}`}
                         card={card}
+                        more={more}
+                        practice={practice}
                         intervals={intervals}
                         sections={sections}
                         sectionTypes={sectionTypes}
                         aiEnabled={aiEnabled}
                     />
                 ) : (
-                    <DoneSticker deck={deck} counts={counts} />
+                    <DoneSticker deck={deck} hasCards={hasCards} />
                 )}
             </div>
         </>
@@ -124,12 +133,16 @@ function CountPills({ counts }: { counts: Counts }) {
 
 function Flashcard({
     card,
+    more,
+    practice,
     intervals,
     sections,
     sectionTypes,
     aiEnabled,
 }: {
     card: Card;
+    more: boolean;
+    practice: boolean;
     intervals: Record<Rating, string>;
     sections: GeneratedSection[];
     sectionTypes: SectionType[];
@@ -137,21 +150,27 @@ function Flashcard({
 }) {
     const [revealed, setRevealed] = useState(false);
     const [submitting, setSubmitting] = useState(false);
+    // A ref, not just state: two clicks in one tick would both still see submitting === false.
+    const inFlight = useRef(false);
     const answerTime = useAnswerTimer();
 
     const rate = (rating: Rating) => {
-        if (submitting) {
+        if (inFlight.current) {
             return;
         }
 
+        inFlight.current = true;
+        setSubmitting(true);
         router.post(
             storeReview(card.id).url,
             // reps lets the server drop a second submit for a card already rated (double tap, back + resubmit).
-            { rating, reps: card.reps, duration_ms: answerTime() },
+            { rating, reps: card.reps, duration_ms: answerTime(), more },
             {
                 preserveScroll: true,
-                onStart: () => setSubmitting(true),
-                onFinish: () => setSubmitting(false),
+                onFinish: () => {
+                    inFlight.current = false;
+                    setSubmitting(false);
+                },
             },
         );
     };
@@ -186,6 +205,11 @@ function Flashcard({
 
     return (
         <div className="flex flex-col gap-6">
+            {practice && (
+                <p className="self-center rounded-full border-2 border-ink bg-sky px-4 py-1 text-sm font-bold text-ink">
+                    Extra practice, no credits
+                </p>
+            )}
             <article className="flex min-h-72 flex-col items-center justify-center gap-2 sticker px-6 py-10 text-center">
                 <TargetText
                     as="h1"
@@ -246,21 +270,48 @@ function Flashcard({
     );
 }
 
-function DoneSticker({ deck, counts }: { deck: Deck; counts: Counts }) {
+function DoneSticker({ deck, hasCards }: { deck: Deck; hasCards: boolean }) {
     return (
         <div className="flex flex-col items-center gap-4 sticker bg-sunny px-6 py-12 text-center text-ink">
             <PartyPopper className="size-16 -rotate-12" strokeWidth={2.5} />
             <h1 className="font-display text-4xl font-extrabold">
-                All done for today!
+                Studying done!
             </h1>
             <p className="text-lg font-semibold">
                 Nothing left to study right now. Learning cards come back in a
                 few minutes, reviews tomorrow.
             </p>
-            <CountPills counts={counts} />
-            <Button asChild size="lg" variant="outline">
-                <Link href={showDeck(deck.id).url}>Back to deck</Link>
-            </Button>
+            <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
+                {hasCards && (
+                    <Button asChild size="lg" className="h-14 text-lg">
+                        <Link
+                            href={
+                                showReview(deck.id, { query: { more: 1 } }).url
+                            }
+                        >
+                            <Repeat strokeWidth={3} />
+                            Study more
+                        </Link>
+                    </Button>
+                )}
+                <Button
+                    asChild
+                    size="lg"
+                    variant="outline"
+                    className="h-14 bg-white text-lg text-ink hover:bg-white/80 dark:bg-white dark:hover:bg-white/80"
+                >
+                    <Link href={home().url}>
+                        <Home strokeWidth={3} />
+                        Back home
+                    </Link>
+                </Button>
+            </div>
+            {hasCards && (
+                <p className="text-sm font-semibold">
+                    Study more re-practises cards you've seen. It doesn't earn
+                    credits.
+                </p>
+            )}
         </div>
     );
 }

@@ -3,6 +3,7 @@
 namespace App\Services\Review;
 
 use App\Enums\CardState;
+use App\Enums\Rating;
 use App\Models\Card;
 use App\Models\Deck;
 use App\Models\ReviewLog;
@@ -11,21 +12,50 @@ use Illuminate\Support\Collection;
 
 /**
  * What to study next in a deck: due learning cards, then due reviews, then new cards within today's budget.
+ * Once those run out the deck is done; "study more" then re-practises already-seen cards, least recently seen first,
+ * for no credits. New cards stay behind the daily budget even then.
  */
 class StudyQueue
 {
-    /** Anki's "learn ahead": when nothing else is left, show learning cards due within this many minutes. */
-    private const LEARN_AHEAD_MINUTES = 20;
+    public function __construct(private ReviewScheduler $scheduler) {}
 
     /**
-     * Next card to study, or null when done for now.
+     * Next card to study, or null when done for now. With $more, falls back to extra practice once nothing is due.
      */
-    public function nextCard(Deck $deck): ?Card
+    public function nextCard(Deck $deck, bool $more = false): ?Card
     {
         return $this->learningDue($deck)->first()
             ?? $this->reviewDue($deck)->first()
             ?? ($this->remainingNewBudget($deck) > 0 ? $this->newCards($deck)->first() : null)
-            ?? $this->learning($deck)->where('due_at', '<=', now()->addMinutes(self::LEARN_AHEAD_MINUTES))->first();
+            ?? ($more ? $this->leastRecentlySeen($deck)->first() : null);
+    }
+
+    /**
+     * Rate a card. A due card earns credits; a seen card that isn't due is only rated as opted-in extra practice
+     * ($more), and then earns nothing. Returns null (nothing changes) when the card isn't due and either $more is
+     * off or it is a new card past today's budget: extra practice never introduces new cards.
+     *
+     * @return array{item: Card, credits: float}|null
+     */
+    public function review(Card $card, Rating $rating, ?int $durationMs, bool $more): ?array
+    {
+        $due = $this->isDue($card);
+        if (! $due && (! $more || $card->state === CardState::New)) {
+            return null;
+        }
+
+        // ponytail: an Again in Study more pays 0 but sends the card to relearning, which then comes due and pays
+        // normally, so extra practice can farm ~1 credit per card per 10 min; cap credits per card per day in
+        // CreditLedger::earn if that ever matters.
+
+        return $this->scheduler->review($card, $rating, $durationMs, earnsCredits: $due);
+    }
+
+    public function isDue(Card $card): bool
+    {
+        return $card->state === CardState::New
+            ? $this->remainingNewBudget($card->deck) > 0
+            : (bool) $card->due_at?->lte(now());
     }
 
     /**
@@ -89,6 +119,16 @@ class StudyQueue
             ->where('state', CardState::Review)
             ->where('due_at', '<=', now())
             ->orderBy('due_at');
+    }
+
+    /** @return Builder<Card> */
+    private function leastRecentlySeen(Deck $deck): Builder
+    {
+        return $deck->cards()->getQuery()
+            ->where('state', '!=', CardState::New)
+            ->orderByRaw('last_reviewed_at is not null')
+            ->orderBy('last_reviewed_at')
+            ->orderBy('id');
     }
 
     /** @return Builder<Card> */

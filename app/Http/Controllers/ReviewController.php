@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\CardState;
 use App\Enums\Rating;
 use App\Models\Card;
 use App\Models\Deck;
@@ -24,9 +25,11 @@ class ReviewController extends Controller
         // Catch up first, so items waiting on a fallback interval are rescheduled before we pick the next card.
         $scheduling = $scheduler->catchUp($request->user());
         // Pin the shown card until it is rated: a Learn more generate redirects back here, and a
-        // learning card coming due meanwhile must not replace the revealed one.
-        $key = "review.card.{$deck->id}";
-        $card = $deck->cards()->whereKey(session($key))->first() ?? $queue->nextCard($deck);
+        // learning card coming due meanwhile must not replace the revealed one. The pin is per mode so a
+        // Study-more card never carries over into normal study.
+        $more = $request->boolean('more');
+        $key = "review.card.{$deck->id}".($more ? '.more' : '');
+        $card = $deck->cards()->whereKey(session($key))->first() ?? $queue->nextCard($deck, $more);
         session([$key => $card?->id]);
 
         return Inertia::render('review/show', [
@@ -38,10 +41,13 @@ class ReviewController extends Controller
             'sections' => $card ? $card->sections()->oldest()->get() : [],
             'sectionTypes' => $card ? $registry->sectionTypeOptionsFor($card) : [],
             'aiEnabled' => $claude->isConfigured(),
+            'more' => $more,
+            'practice' => $more && $card !== null && ! $queue->isDue($card),
+            'hasCards' => $deck->cards()->where('state', '!=', CardState::New)->exists(),
         ]);
     }
 
-    public function store(Request $request, Card $card, ReviewScheduler $scheduler): RedirectResponse
+    public function store(Request $request, Card $card, StudyQueue $queue): RedirectResponse
     {
         abort_unless($card->deck->user_id === $request->user()->id, 404);
 
@@ -49,19 +55,23 @@ class ReviewController extends Controller
             'rating' => ['required', Rule::enum(Rating::class)],
             'reps' => ['required', 'integer'],
             'duration_ms' => ['nullable', 'integer', 'min:0', 'max:3600000'],
+            'more' => ['boolean'],
         ]);
 
-        session()->forget("review.card.{$card->deck_id}");
+        session()->forget(["review.card.{$card->deck_id}", "review.card.{$card->deck_id}.more"]);
+        $back = to_route('review.show', [$card->deck_id, 'more' => $request->boolean('more') ?: null]);
 
         // The card moved on since the page was rendered (double submit, stale tab): don't rate it twice.
         // ponytail: check-then-write, not atomic; fine for one user, use a conditional UPDATE on reps if requests ever run in parallel.
         if ((int) $validated['reps'] !== $card->reps) {
-            return to_route('review.show', $card->deck_id);
+            return $back;
         }
 
-        $review = $scheduler->review($card, Rating::from((int) $validated['rating']), $validated['duration_ms'] ?? null);
-        Inertia::flash('creditsEarned', $review['credits']);
+        $review = $queue->review($card, Rating::from((int) $validated['rating']), $validated['duration_ms'] ?? null, $request->boolean('more'));
+        if ($review !== null && $review['credits'] > 0) {
+            Inertia::flash('creditsEarned', $review['credits']);
+        }
 
-        return to_route('review.show', $card->deck_id);
+        return $back;
     }
 }
