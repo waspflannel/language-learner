@@ -34,6 +34,7 @@ type Props = {
     sectionTypes: SectionType[];
     aiEnabled: boolean;
     more: boolean;
+    practice: boolean;
     hasCards: boolean;
 };
 
@@ -47,6 +48,7 @@ export default function ReviewShow({
     sectionTypes,
     aiEnabled,
     more,
+    practice,
     hasCards,
 }: Props) {
     return (
@@ -75,6 +77,7 @@ export default function ReviewShow({
                         key={`${card.id}-${card.reps}`}
                         card={card}
                         more={more}
+                        practice={practice}
                         intervals={intervals}
                         sections={sections}
                         sectionTypes={sectionTypes}
@@ -131,6 +134,7 @@ function CountPills({ counts }: { counts: Counts }) {
 function Flashcard({
     card,
     more,
+    practice,
     intervals,
     sections,
     sectionTypes,
@@ -138,6 +142,7 @@ function Flashcard({
 }: {
     card: Card;
     more: boolean;
+    practice: boolean;
     intervals: Record<Rating, string>;
     sections: GeneratedSection[];
     sectionTypes: SectionType[];
@@ -200,7 +205,7 @@ function Flashcard({
 
     return (
         <div className="flex flex-col gap-6">
-            {more && (
+            {practice && (
                 <p className="self-center rounded-full border-2 border-ink bg-sky px-4 py-1 text-sm font-bold text-ink">
                     Extra practice, no credits
                 </p>
@@ -303,7 +308,8 @@ function DoneSticker({ deck, hasCards }: { deck: Deck; hasCards: boolean }) {
             </div>
             {hasCards && (
                 <p className="text-sm font-semibold">
-                    Study more is extra practice: it doesn't earn credits.
+                    Study more re-practises cards you've seen. It doesn't earn
+                    credits.
                 </p>
             )}
         </div>

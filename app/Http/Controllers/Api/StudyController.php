@@ -54,12 +54,12 @@ class StudyController extends Controller
 
         // ponytail: check-then-write, not atomic; fine for one user, use a conditional UPDATE on reps if requests ever run in parallel.
         if ((int) $request->validated('reps') !== $card->reps) {
-            return response()->json(['message' => 'This card was already reviewed elsewhere. Fetch the next card.'], 409);
+            return response()->json(['message' => 'This card was already reviewed elsewhere. Fetch the next card.', 'reason' => 'stale'], 409);
         }
 
         $result = $queue->review($card, Rating::from((int) $request->validated('rating')), $request->validated('duration_ms'), $request->boolean('more'));
         if ($result === null) {
-            return response()->json(['message' => 'This card is not due. Send more=true to practise it for no credits.'], 409);
+            return response()->json(['message' => 'This card is not due. Send more=true to practise it for no credits.', 'reason' => 'not_due'], 409);
         }
 
         return response()->json(['data' => [

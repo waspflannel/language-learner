@@ -38,9 +38,12 @@ class SubmitReview extends Tool
             return Response::error("Card {$data['card_id']} not found.");
         }
 
-        // MCP has no done screen to opt in from, so a card that isn't due is always extra practice: rated, no credits.
-        ['item' => $card, 'credits' => $credits] = $queue->review($card, $rating, $data['duration_ms'] ?? null, more: true)
-            ?? throw new \LogicException('Extra practice reviews are never rejected.');
+        // MCP has no done screen to opt in from, so a seen card that isn't due is always extra practice: rated, no credits.
+        $review = $queue->review($card, $rating, $data['duration_ms'] ?? null, more: true);
+        if ($review === null) {
+            return Response::error("Card {$data['card_id']} is new and today's new-card limit is used up.");
+        }
+        ['item' => $card, 'credits' => $credits] = $review;
 
         return Response::json(['rating' => strtolower($rating->name)] + $this->cardData($card) + [
             'needs_reschedule' => $card->needs_reschedule,

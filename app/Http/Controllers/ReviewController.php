@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\CardState;
 use App\Enums\Rating;
 use App\Models\Card;
 use App\Models\Deck;
@@ -24,9 +25,10 @@ class ReviewController extends Controller
         // Catch up first, so items waiting on a fallback interval are rescheduled before we pick the next card.
         $scheduling = $scheduler->catchUp($request->user());
         // Pin the shown card until it is rated: a Learn more generate redirects back here, and a
-        // learning card coming due meanwhile must not replace the revealed one.
+        // learning card coming due meanwhile must not replace the revealed one. The pin is per mode so a
+        // Study-more card never carries over into normal study.
         $more = $request->boolean('more');
-        $key = "review.card.{$deck->id}";
+        $key = "review.card.{$deck->id}".($more ? '.more' : '');
         $card = $deck->cards()->whereKey(session($key))->first() ?? $queue->nextCard($deck, $more);
         session([$key => $card?->id]);
 
@@ -40,7 +42,8 @@ class ReviewController extends Controller
             'sectionTypes' => $card ? $registry->sectionTypeOptionsFor($card) : [],
             'aiEnabled' => $claude->isConfigured(),
             'more' => $more,
-            'hasCards' => $deck->cards()->exists(),
+            'practice' => $more && $card !== null && ! $queue->isDue($card),
+            'hasCards' => $deck->cards()->where('state', '!=', CardState::New)->exists(),
         ]);
     }
 
@@ -55,7 +58,7 @@ class ReviewController extends Controller
             'more' => ['boolean'],
         ]);
 
-        session()->forget("review.card.{$card->deck_id}");
+        session()->forget(["review.card.{$card->deck_id}", "review.card.{$card->deck_id}.more"]);
         $back = to_route('review.show', [$card->deck_id, 'more' => $request->boolean('more') ?: null]);
 
         // The card moved on since the page was rendered (double submit, stale tab): don't rate it twice.
