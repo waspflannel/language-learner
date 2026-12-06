@@ -49,6 +49,7 @@ One feedback moment is enough (a reveal). Animate only `transform` / `opacity`, 
 
 ## Changelog
 
+- 2026-12-06: The Learn more box is one button plus one guide document. Inside it, tables and lists are quieter (thin dividers, no ink borders) so a long guide reads as a document.
 - 2026-12-05: Added the /access key page. Deliberately quieter than the sticker look (soft glow, one pill input with an arrow button), since it's a doorway, not a workbook page.
 - 2026-12-04: Added Chat: a scenario pane and a tutor pane side by side on desktop, switched with two tabs on a phone. Chat joins the top bar; below `sm` the logo hides so the four links and Settings fit at 375px.
 - 2026-12-04: Letters is a reference chart plus the letter quiz. Removed practice words, vowel-mark and form drills, and unlock rules from the web UI and the MCP letter tools.

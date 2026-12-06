@@ -20,7 +20,7 @@ class CardResource extends JsonResource
             ...$this->resource->only('id', 'deck_id', 'word', 'romanized', 'translation', 'part_of_speech'),
             'state' => $this->resource->state->value,
             ...$this->resource->only('due_at', 'last_reviewed_at', 'reps', 'lapses', 'created_at', 'updated_at'),
-            'sections' => SectionResource::collection($this->whenLoaded('sections')),
+            'guide' => new GuideResource($this->whenLoaded('guide')),
         ];
     }
 }

@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Log;
  * Claude Messages calls: JSON constrained to a schema (structured outputs),
  * or one plain-text chat turn.
  *
- * Shared by card sections, reading passages and chat: it owns the API key check,
+ * Shared by card guides, reading passages and chat: it owns the API key check,
  * headers, timeout and the user-safe error messages. Callers still check the
  * shape of what comes back, because a schema-valid answer can be empty.
  */

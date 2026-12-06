@@ -11,7 +11,6 @@ use App\Models\Card;
 use App\Models\Deck;
 use App\Services\Credits\CreditLedger;
 use App\Services\Generation\ClaudeJsonClient;
-use App\Services\Generation\LanguageRegistry;
 use App\Services\Review\ReviewScheduler;
 use App\Services\Review\StudyQueue;
 use Illuminate\Http\JsonResponse;
@@ -25,7 +24,7 @@ class StudyController extends Controller
      * usual); `?more=1` re-practises seen cards (no credits for cards that aren't due). `mode` echoes the mode served
      * (`due`, `more` or `new`); `has_new_cards` / `has_seen_cards` say which of those would serve anything.
      */
-    public function next(Request $request, Deck $deck, StudyQueue $queue, ReviewScheduler $scheduler, LanguageRegistry $registry, ClaudeJsonClient $claude): JsonResponse
+    public function next(Request $request, Deck $deck, StudyQueue $queue, ReviewScheduler $scheduler, ClaudeJsonClient $claude): JsonResponse
     {
         abort_unless($deck->user_id === $request->user()->id, 404);
 
@@ -39,11 +38,10 @@ class StudyController extends Controller
             'done' => $card === null,
             'has_new_cards' => $queue->hasNewCards($deck),
             'has_seen_cards' => $queue->hasSeenCards($deck),
-            'card' => $card === null ? null : new CardResource($card->load(['sections' => fn ($query) => $query->oldest()])),
+            'card' => $card === null ? null : new CardResource($card->load('guide')),
             'intervals' => $card === null ? null : $scheduler->previewIntervals($card),
             'counts' => $queue->counts($deck, $mode),
             'scheduling' => $scheduling,
-            'section_types' => $card === null ? [] : $registry->sectionTypeOptionsFor($card),
             'ai_enabled' => $claude->isConfigured(),
         ]]);
     }

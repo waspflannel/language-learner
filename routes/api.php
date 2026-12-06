@@ -1,7 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\CardController;
-use App\Http\Controllers\Api\CardSectionController;
+use App\Http\Controllers\Api\CardGuideController;
 use App\Http\Controllers\Api\ChatController;
 use App\Http\Controllers\Api\CreditsController;
 use App\Http\Controllers\Api\DeckController;
@@ -21,8 +21,8 @@ Route::name('api.')->group(function () {
     Route::post('decks/{deck}/cards', [CardController::class, 'store']);
     Route::apiResource('cards', CardController::class)->only(['show', 'update', 'destroy']);
 
-    Route::get('cards/{card}/sections', [CardSectionController::class, 'index']);
-    Route::post('cards/{card}/sections', [CardSectionController::class, 'store']);
+    Route::get('cards/{card}/guide', [CardGuideController::class, 'show']);
+    Route::post('cards/{card}/guide', [CardGuideController::class, 'store']);
 
     Route::get('decks/{deck}/study/next', [StudyController::class, 'next']);
     Route::post('reviews', [StudyController::class, 'review'])->middleware(ReplayIdempotentRequest::class);

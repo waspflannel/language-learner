@@ -7,9 +7,11 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
+ * The cached Learn more guide for a card.
+ *
  * @mixin GeneratedSection
  */
-class SectionResource extends JsonResource
+class GuideResource extends JsonResource
 {
     /**
      * @return array<string, mixed>
