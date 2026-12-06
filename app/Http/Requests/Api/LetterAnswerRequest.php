@@ -19,7 +19,7 @@ class LetterAnswerRequest extends FormRequest
      */
     public function rules(ScriptRegistry $scripts, LetterChart $letters): array
     {
-        $language = (string) $this->input('language');
+        $language = is_string($this->input('language')) ? $this->input('language') : '';
         $hasScript = $language !== '' && $scripts->forLanguage($language) !== null;
 
         return [

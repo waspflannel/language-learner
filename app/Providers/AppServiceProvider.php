@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use Carbon\CarbonImmutable;
+use Illuminate\Http\Middleware\TrustProxies;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
@@ -39,6 +40,9 @@ class AppServiceProvider extends ServiceProvider
     protected function configureDefaults(): void
     {
         Date::use(CarbonImmutable::class);
+
+        // Set here, not in bootstrap/app.php, so it reads config and survives config:cache.
+        TrustProxies::at((string) config('app.trusted_proxies'));
 
         DB::prohibitDestructiveCommands(
             app()->isProduction(),

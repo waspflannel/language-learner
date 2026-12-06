@@ -19,6 +19,11 @@ class AccessController extends Controller
             return redirect('/');
         }
 
+        // A stale or missing cookie must not see the session the single user was signed into.
+        Auth::guard('web')->logout();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
         return Inertia::render('access');
     }
 

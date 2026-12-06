@@ -9,6 +9,8 @@ use App\Http\Resources\CardResource;
 use App\Models\Card;
 use App\Models\Deck;
 use App\Services\Credits\CreditLedger;
+use App\Services\Generation\ClaudeJsonClient;
+use App\Services\Generation\LanguageRegistry;
 use App\Services\Review\ReviewScheduler;
 use App\Services\Review\StudyQueue;
 use Illuminate\Http\JsonResponse;
@@ -19,7 +21,7 @@ class StudyController extends Controller
     /**
      * The next due card with the interval each rating would give it, like the website's review page.
      */
-    public function next(Request $request, Deck $deck, StudyQueue $queue, ReviewScheduler $scheduler): JsonResponse
+    public function next(Request $request, Deck $deck, StudyQueue $queue, ReviewScheduler $scheduler, LanguageRegistry $registry, ClaudeJsonClient $claude): JsonResponse
     {
         abort_unless($deck->user_id === $request->user()->id, 404);
 
@@ -32,6 +34,8 @@ class StudyController extends Controller
             'intervals' => $card === null ? null : $scheduler->previewIntervals($card),
             'counts' => $queue->counts($deck),
             'scheduling' => $scheduling,
+            'section_types' => $card === null ? [] : $registry->sectionTypeOptionsFor($card),
+            'ai_enabled' => $claude->isConfigured(),
         ]]);
     }
 
@@ -45,6 +49,11 @@ class StudyController extends Controller
             ->whereHas('deck', fn ($query) => $query->where('user_id', $user->id))
             ->whereKey($request->validated('card_id'))
             ->firstOrFail();
+
+        // ponytail: check-then-write, not atomic; fine for one user, use a conditional UPDATE on reps if requests ever run in parallel.
+        if ((int) $request->validated('reps') !== $card->reps) {
+            return response()->json(['message' => 'This card was already reviewed elsewhere. Fetch the next card.'], 409);
+        }
 
         $result = $scheduler->review($card, Rating::from((int) $request->validated('rating')), $request->validated('duration_ms'));
 

@@ -41,12 +41,12 @@ Route::name('api.')->group(function () {
     Route::post('passages/{passage}/words', [PassageController::class, 'addWord']);
 
     Route::get('credits', [CreditsController::class, 'show']);
-    Route::post('credits/spend', [CreditsController::class, 'spend']);
+    Route::post('credits/spend', [CreditsController::class, 'spend'])->middleware(ReplayIdempotentRequest::class);
 
     Route::get('chats', [ChatController::class, 'index']);
     Route::post('chats', [ChatController::class, 'store']);
     Route::get('chats/{session}', [ChatController::class, 'show']);
-    Route::post('chats/{session}/messages', [ChatController::class, 'message']);
+    Route::post('chats/{session}/messages', [ChatController::class, 'message'])->middleware(ReplayIdempotentRequest::class);
     Route::delete('chats/{session}', [ChatController::class, 'destroy']);
 
     Route::get('settings', [SettingsController::class, 'show']);

@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\GenerateSectionRequest;
 use App\Http\Resources\SectionResource;
 use App\Models\Card;
+use App\Services\Generation\ClaudeJsonClient;
 use App\Services\Generation\LanguageRegistry;
 use App\Services\Generation\SectionGenerator;
 use Illuminate\Http\Request;
@@ -19,12 +20,15 @@ class CardSectionController extends Controller
     /**
      * The card's generated sections, plus the types it can generate (keys for POST).
      */
-    public function index(Request $request, Card $card, LanguageRegistry $registry): AnonymousResourceCollection
+    public function index(Request $request, Card $card, LanguageRegistry $registry, ClaudeJsonClient $claude): AnonymousResourceCollection
     {
         abort_unless($card->deck->user_id === $request->user()->id, 404);
 
         return SectionResource::collection($card->sections()->oldest()->get())
-            ->additional(['section_types' => $registry->sectionTypeOptionsFor($card)]);
+            ->additional([
+                'section_types' => $registry->sectionTypeOptionsFor($card),
+                'ai_enabled' => $claude->isConfigured(),
+            ]);
     }
 
     /**

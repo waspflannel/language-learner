@@ -50,7 +50,7 @@ class LetterChart
      */
     public function resolveLanguage(User $user, mixed $requested): ?string
     {
-        $requested = trim((string) $requested);
+        $requested = is_string($requested) ? trim($requested) : '';
 
         if ($requested !== '' && $this->scripts->forLanguage($requested) !== null) {
             return $requested;

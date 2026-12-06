@@ -9,15 +9,13 @@ use Illuminate\Support\Facades\Auth;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * This is a local, single-user app on purpose: there is no login page, and
- * every browser request is signed in as the one user in the database (or a
- * default user created on first visit). OAuth for the MCP connector still
- * works because the consent screen needs a signed-in user, which this
- * provides.
+ * A single-user app on purpose: there is no login page, and every browser
+ * request is signed in as the one user in the database (or a default user
+ * created on first visit). OAuth for the MCP connector still works because the
+ * consent screen needs a signed-in user, which this provides.
  *
- * If this app is ever exposed on the public internet, take this middleware
- * out and put a real login wall back in front. Auto-login is not a substitute
- * for authentication online.
+ * It runs behind RequireAccessKey: only a browser that entered APP_ACCESS_KEY
+ * on /access gets this far, so the access key is the login wall.
  */
 class AuthenticateAsSingleUser
 {

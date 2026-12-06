@@ -19,7 +19,11 @@ class AuthenticateWithAccessKey
 
     public function handle(Request $request, Closure $next): Response
     {
-        if ($this->accessKey->isRequired() && ! $this->accessKey->matches($request->bearerToken())) {
+        if ($this->accessKey->isRequired() && $this->accessKey->tooManyFailures()) {
+            return response()->json(['message' => 'Too many attempts.'], 429);
+        }
+
+        if ($this->accessKey->isRequired() && ! $this->accessKey->attempt($request->bearerToken())) {
             return response()->json(['message' => 'Unauthenticated.'], 401);
         }
 

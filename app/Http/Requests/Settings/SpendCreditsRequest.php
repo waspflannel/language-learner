@@ -17,6 +17,8 @@ class SpendCreditsRequest extends FormRequest
         return [
             'description' => ['required', 'string', 'max:255'],
             'amount' => ['required', 'numeric', 'decimal:0,2', 'gt:0', 'max:'.number_format($ledger->balance($this->user()), 2, '.', '')],
+            // API only, read by ReplayIdempotentRequest so a retried spend is not charged twice.
+            'idempotency_key' => ['nullable', 'string', 'max:100'],
         ];
     }
 

@@ -18,6 +18,8 @@ class ChatMessageRequest extends FormRequest
         return [
             ...ChatSessions::messageRules(),
             'thread' => ['required', Rule::in([ChatMessage::THREAD_SCENARIO, ChatMessage::THREAD_TUTOR])],
+            // Read by ReplayIdempotentRequest so a retried message is not sent (or paid for) twice.
+            'idempotency_key' => ['nullable', 'string', 'max:100'],
         ];
     }
 }

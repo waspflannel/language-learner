@@ -19,6 +19,8 @@ class ReviewRequest extends FormRequest
     {
         return [
             'card_id' => ['required', 'integer'],
+            // The card's reps when it was shown, so a stale answer can't rate it twice.
+            'reps' => ['required', 'integer'],
             'rating' => ['required', Rule::enum(Rating::class)],
             'duration_ms' => ['nullable', 'integer', 'min:0', 'max:3600000'],
             // Read by ReplayIdempotentRequest; one per answer, reused only when retrying that answer.

@@ -17,7 +17,7 @@ class RequireAccessKey
     public function handle(Request $request, Closure $next): Response
     {
         if (! $this->accessKey->isRequired()
-            || $request->routeIs('access.*')
+            || $request->routeIs('access.show', 'access.store')
             || $this->accessKey->cookieMatches($request->cookie(AccessKey::COOKIE))) {
             return $next($request);
         }
