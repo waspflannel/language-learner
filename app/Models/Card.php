@@ -3,7 +3,6 @@
 namespace App\Models;
 
 use App\Enums\CardState;
-use App\Services\Generation\GuideGenerator;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -80,7 +79,7 @@ class Card extends Model
      */
     public function guide(): HasOne
     {
-        return $this->hasOne(GeneratedSection::class)->where('type', GuideGenerator::TYPE);
+        return $this->hasOne(GeneratedSection::class)->where('type', GeneratedSection::GUIDE);
     }
 
     /**

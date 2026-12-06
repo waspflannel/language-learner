@@ -100,7 +100,7 @@ function BlockBody({ block }: { block: Block }) {
                             <dt className="pt-1 text-sm font-bold text-muted-foreground">
                                 {item.label}
                             </dt>
-                            <dd dir="auto" className="target-text text-lg">
+                            <dd className="target-text text-lg">
                                 {item.value}
                             </dd>
                         </div>
@@ -154,7 +154,11 @@ function TableBlock({
                                     <TargetText
                                         key={cellIndex}
                                         as="td"
-                                        className="px-3 py-2 text-lg whitespace-nowrap"
+                                        className={
+                                            cellIndex <= 2
+                                                ? 'px-3 py-2 text-lg whitespace-nowrap'
+                                                : 'min-w-[8rem] px-3 py-2 text-lg'
+                                        }
                                     >
                                         {cell}
                                     </TargetText>

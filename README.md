@@ -5,7 +5,7 @@ A personal, single-user Anki-style flashcard app. It works for any language. The
 - Decks and cards: create, edit, delete, and search inside a deck
 - CSV import with a preview that flags errors and duplicates before anything is saved
 - Spaced-repetition review scheduled by an **RWKV memory model** (the anki-rwkv "Small" model) running in a small local Python service. Again / Hard / Good / Easy, short learning steps, a daily new-card limit per deck, and the next interval shown on each button
-- AI-generated card sections from the Claude API: conjugation tables, plurals, roots, example sentences and more, chosen per language
+- A Learn more guide per card from the Claude API: one reference document with conjugation tables, plurals, root, example sentences and usage notes, shaped to the language
 - An Arabic letter quiz: one button runs through every letter in random order, repeats the ones you missed, and gives you a score. Every answer is logged in the same RWKV review history as your words. The Letters page also has a reference chart with each letter's four positional forms and the non-connecting letters
 - A reading section: paste or write a passage, or have Claude write a short graded one built on the words in your decks. Tap any word for its romanization and meaning and add it as a card in one step, toggle romanization and translation, and mark passages read
 - Chat: Claude sets up a short role-play scene in your language (romanized), plays the other person, and an English tutor pane answers questions about it on the side
@@ -46,7 +46,7 @@ For development with hot reload, run `composer run dev` instead of `npm run buil
 | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
 | `APP_URL`              | The public URL of the app. OAuth/MCP metadata is built from it, so set it to the HTTPS URL the bot will use.                   |
 | `APP_TIMEZONE`         | Your local timezone, for example `America/Toronto`. The daily new-card limit resets at midnight in this zone.                  |
-| `ANTHROPIC_API_KEY`    | Claude API key for AI sections. Leave it empty to turn AI sections off; the rest of the app still works.                       |
+| `ANTHROPIC_API_KEY`    | Claude API key for the Learn more guide. Leave it empty to turn the guide off; the rest of the app still works.                |
 | `ANTHROPIC_MODEL`      | The Claude model used for generation. Defaults to `claude-sonnet-5-5`.                                                         |
 | `MCP_REDIRECT_DOMAINS` | Comma-separated callback URL prefixes OAuth clients may use, for example `https://grok.com`. Empty allows any (see MCP below). |
 
@@ -110,13 +110,13 @@ Credits live in one `credit_ledger` table: earn rows are positive, spend rows ne
 
 After pulling this change, run `php artisan migrate` so the `credit_ledger` table and the `recall_before` columns exist. Reviews made before it earn nothing retroactively.
 
-## AI sections
+## Learn more guide
 
-On a card's page, pick one or more sections and click **Generate**. Each result is saved, so it is generated once; **Regenerate** replaces it. Which sections you can pick depends on the deck's language and the card's part of speech (`app/Services/Generation/LanguageRegistry.php`):
+On a card's page, click **Learn more**. Claude writes one reference guide for the word (forms tables, root or word family, examples, usage notes), shaped by the deck's language and the card's part of speech (`app/Services/Generation/LanguageRegistry.php`). The guide is cached, one per card (`generated_sections` row with type `guide`), so it is generated once; **Regenerate** replaces it.
 
-- **Levantine Arabic**: Levantine verb conjugation (b- present, bare present, رح future, past, imperative, plus the MSA form when it differs), broken plurals, gender and dual, adjective forms, 3-letter root and related words, example sentences, common phrases, usage notes.
-- **Modern Standard Arabic** and **Spanish**: their own versions of the same kinds of sections.
-- **Any other language**: a generic set (conjugation, plurals, adjective forms and related words where the language has them, plus examples, phrases and usage notes).
+A deck whose language is just "Arabic" means Levantine. For Modern Standard Arabic, put MSA, fusha or Standard Arabic in the language name. Spanish has its own hints; any other language gets a generic guide.
+
+The Android API reads and generates it at `GET` / `POST /api/v1/cards/{card}/guide` (this replaces `/cards/{card}/sections`).
 
 To add a language, add one entry to `LanguageRegistry`.
 
@@ -138,30 +138,30 @@ Once you know the bot's callback domain, set `MCP_REDIRECT_DOMAINS` so no other 
 
 ### MCP tools
 
-| Tool                   | What it does                                                                     |
-| ---------------------- | -------------------------------------------------------------------------------- |
-| `list-decks`           | Your decks, with card counts and what is due now                                 |
-| `create-deck`          | Create a deck (name, language, optional description and new cards per day)       |
-| `search-cards`         | List or search cards in a deck                                                   |
-| `add-cards`            | Add one or more cards; duplicate words are skipped and reported                  |
-| `update-card`          | Change a card's word, romanization, translation or part of speech                |
-| `delete-card`          | Delete a card                                                                    |
-| `import-csv`           | Import CSV text into a deck; returns counts and the rows with errors             |
-| `get-due-cards`        | Cards due now, with the next interval for each rating                            |
-| `submit-review`        | Rate a card again / hard / good / easy (or 1–4); returns the credits it earned   |
-| `generate-section`     | Generate an AI section for a card                                                |
-| `get-card`             | A card with its scheduling state, generated sections and available section types |
-| `deck-stats`           | Totals, counts by state, due counts and recent review activity                   |
-| `list-script`          | Alphabet and extra signs for a language, plus your progress                      |
-| `get-due-letters`      | Letters due now (modes: mixed or letters; both are letters only)                 |
-| `submit-letter-review` | Rate a letter-quiz item again / hard / good / easy (or 1-4); returns credits     |
-| `list-passages`        | Your reading passages, with read state and how many words are not cards yet      |
-| `create-passage`       | Save a passage someone wrote; `gloss: true` romanizes and translates each word   |
-| `generate-passage`     | Have the AI write a graded passage built on your cards, already glossed          |
-| `get-passage`          | A passage in full: body, romanization, translation, and its word tokens          |
-| `gloss-passage`        | Romanize and translate every word of a saved passage                             |
-| `add-passage-word`     | Add a word from a passage as a card (by token index or text); skips duplicates   |
-| `mark-passage-read`    | Mark a passage read                                                              |
+| Tool                   | What it does                                                                      |
+| ---------------------- | --------------------------------------------------------------------------------- |
+| `list-decks`           | Your decks, with card counts and what is due now                                  |
+| `create-deck`          | Create a deck (name, language, optional description and new cards per day)        |
+| `search-cards`         | List or search cards in a deck                                                    |
+| `add-cards`            | Add one or more cards; duplicate words are skipped and reported                   |
+| `update-card`          | Change a card's word, romanization, translation or part of speech                 |
+| `delete-card`          | Delete a card                                                                     |
+| `import-csv`           | Import CSV text into a deck; returns counts and the rows with errors              |
+| `get-due-cards`        | Cards due now, with the next interval for each rating                             |
+| `submit-review`        | Rate a card again / hard / good / easy (or 1–4); returns the credits it earned    |
+| `generate-guide`       | Generate (or regenerate) a card's Learn more guide                                |
+| `get-card`             | A card with its scheduling state and `guide` (markdown, or null if not generated) |
+| `deck-stats`           | Totals, counts by state, due counts and recent review activity                    |
+| `list-script`          | Alphabet and extra signs for a language, plus your progress                       |
+| `get-due-letters`      | Letters due now (modes: mixed or letters; both are letters only)                  |
+| `submit-letter-review` | Rate a letter-quiz item again / hard / good / easy (or 1-4); returns credits      |
+| `list-passages`        | Your reading passages, with read state and how many words are not cards yet       |
+| `create-passage`       | Save a passage someone wrote; `gloss: true` romanizes and translates each word    |
+| `generate-passage`     | Have the AI write a graded passage built on your cards, already glossed           |
+| `get-passage`          | A passage in full: body, romanization, translation, and its word tokens           |
+| `gloss-passage`        | Romanize and translate every word of a saved passage                              |
+| `add-passage-word`     | Add a word from a passage as a card (by token index or text); skips duplicates    |
+| `mark-passage-read`    | Mark a passage read                                                               |
 
 ## RWKV scheduler
 

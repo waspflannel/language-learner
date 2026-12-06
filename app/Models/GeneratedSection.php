@@ -23,6 +23,8 @@ use Illuminate\Support\Carbon;
 #[Fillable(['type', 'content', 'rendered', 'model'])]
 class GeneratedSection extends Model
 {
+    public const GUIDE = 'guide';
+
     /**
      * @return array<string, string>
      */

@@ -18,8 +18,6 @@ use LogicException;
  */
 class GuideGenerator
 {
-    public const TYPE = 'guide';
-
     private const KINDS = ['table', 'list', 'text', 'pairs'];
 
     /** The guide's shape for every language; LanguageRegistry adds the per-language details. */
@@ -29,7 +27,7 @@ class GuideGenerator
         First, identify the word's primary part of speech (verb, noun or adjective; use the card's part of speech when given). Write ONLY the grammar sections for that part of speech, then the universal sections. For any other part of speech, skip the grammar sections.
 
         Grammar sections:
-        - Verb: one table per main tense/mood the language uses (title each, e.g. "Present", "Past"), one row per grammatical person, columns "Pronoun", ":language", "Transliteration", "Meaning". Then the imperative/command forms. Add a short text block for irregularities only if there are any.
+        - Verb: one table per main tense/mood the language uses (title each, e.g. "Present", "Past"), one row per grammatical person (or, where verbs don't inflect for person, one row per form, e.g. plain/polite/negative), columns "Pronoun" (or "Form"), ":language", "Transliteration", "Meaning". Then the imperative/command forms. Add a short text block for irregularities only if there are any.
         - Noun: a table of number forms (singular, plus dual/plural or other forms the language uses) with columns "Form", ":language", "Transliteration", "Notes"; then grammatical gender and the opposite-gender equivalent (for people, professions, animals) if the language has gender.
         - Adjective: a table of agreement forms (gender/number) with columns "Form", ":language", "Transliteration", if the language inflects adjectives; then the comparative/superlative if it has them.
         Leave out the "Transliteration" column for Latin-script languages. Skip any form the language does not have.
@@ -63,7 +61,7 @@ class GuideGenerator
         );
         $blocks = $this->blocksFrom($result['data']);
 
-        return $card->sections()->updateOrCreate(['type' => self::TYPE], [
+        return $card->sections()->updateOrCreate(['type' => GeneratedSection::GUIDE], [
             'content' => ['blocks' => $blocks],
             'rendered' => $this->renderMarkdown($blocks),
             'model' => $result['model'],

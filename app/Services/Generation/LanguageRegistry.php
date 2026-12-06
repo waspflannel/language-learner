@@ -18,7 +18,7 @@ class LanguageRegistry
         'guidance' => 'Use standard, commonly taught forms. If the language uses a non-Latin script, give a simple, consistent romanization alongside the native script.',
         'reading' => 'Write in the standard written form of the language. If it uses a non-Latin script, romanize every word simply and consistently; for Latin-script languages use an empty string for every romanized field.',
         'chat' => 'Write the language in its usual everyday form. If it uses a non-Latin script, write it romanized only, simply and consistently, never in the native script.',
-        'guide' => 'Use the grammatical persons, tenses and moods the language really has. Skip any form the language does not mark (for example no gender tables for a language without grammatical gender). For the root/word family section, use word family, etymology and related words.',
+        'guide' => 'Use the grammatical persons, tenses and moods the language really has. Skip any form the language does not mark (for example no gender tables for a language without grammatical gender). For the root section, give the root if the language has a root system, otherwise word family and etymology.',
     ];
 
     private const LANGUAGES = [
