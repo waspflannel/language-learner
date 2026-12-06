@@ -36,11 +36,10 @@ class ReviewHistory
     public function itemFor(Card|ScriptReview $item): array
     {
         if ($item instanceof Card) {
-            return $this->wordItem($item->uuid, $item->deck->uuid, $item->deck->language);
+            return $this->wordItem($item->id, $item->deck_id, $item->deck->language);
         }
 
-        // An unsaved curriculum item already knows the uuid its row will get.
-        return $this->letterItem($item->uuid ?? $item->newSyncUuid(), $item->language_key, $item->item_key);
+        return $this->letterItem($item->exists ? $item->id : null, $item->language_key, $item->item_key);
     }
 
     public function ownerOf(Card|ScriptReview $item): User
@@ -56,7 +55,7 @@ class ReviewHistory
     public function eventFor(Card|ScriptReview $item, Rating $rating, CarbonImmutable $answeredAt, ?int $durationMs): array
     {
         return [
-            'key' => $this->eventKey($this->itemFor($item)['card'], $answeredAt->getTimestamp()),
+            'key' => $this->eventKey($item instanceof Card ? 'w' : 's', $item->id, $answeredAt->getTimestamp()),
             'at' => $answeredAt->getTimestamp(),
             'day' => $this->dayNumber($answeredAt),
             'item' => $this->itemFor($item),
@@ -81,11 +80,13 @@ class ReviewHistory
      */
     public function cursor(User $user): ?string
     {
-        // Ties within the newest second are broken by item uuid, which SQL can't order the same way: load them all.
-        $candidates = [
-            ...$this->wordLogs($user)->where('reviewed_at', $this->wordLogs($user)->max('reviewed_at'))->get()->map($this->wordEvent(...))->all(),
-            ...$this->letterLogs($user)->where('reviewed_at', $this->letterLogs($user)->max('reviewed_at'))->get()->map($this->letterEvent(...))->all(),
-        ];
+        $latestWord = $this->wordLogs($user)->orderByDesc('reviewed_at')->orderByDesc('card_id')->first();
+        $latestLetter = $this->letterLogs($user)->orderByDesc('reviewed_at')->orderByDesc('script_review_id')->first();
+
+        $candidates = array_filter([
+            $latestWord === null ? null : $this->wordEvent($latestWord),
+            $latestLetter === null ? null : $this->letterEvent($latestLetter),
+        ]);
         if ($candidates === []) {
             return null;
         }
@@ -115,14 +116,13 @@ class ReviewHistory
     /**
      * @return RwkvItem
      */
-    private function wordItem(string $cardUuid, string $deckUuid, string $language): array
+    private function wordItem(int $cardId, int $deckId, string $language): array
     {
-        // Keyed by uuid, not local id, so a history merged on origin from several devices replays the same items.
         return [
-            'card' => "w{$cardUuid}",
+            'card' => "w{$cardId}",
             // A vocabulary card has no sibling cards, so it is its own note.
-            'note' => "w{$cardUuid}",
-            'deck' => "deck:{$deckUuid}",
+            'note' => "w{$cardId}",
+            'deck' => "deck:{$deckId}",
             'preset' => "language:{$language}",
         ];
     }
@@ -130,10 +130,11 @@ class ReviewHistory
     /**
      * @return RwkvItem
      */
-    private function letterItem(string $scriptReviewUuid, string $languageKey, string $itemKey): array
+    private function letterItem(?int $scriptReviewId, string $languageKey, string $itemKey): array
     {
         return [
-            'card' => "s{$scriptReviewUuid}",
+            // A curriculum item listed before it has a progress row still needs a key the model has never seen.
+            'card' => $scriptReviewId === null ? "s-new:{$languageKey}:{$itemKey}" : "s{$scriptReviewId}",
             'note' => $this->letterNote($languageKey, $itemKey),
             'deck' => "script:{$languageKey}",
             'preset' => 'script',
@@ -163,21 +164,21 @@ class ReviewHistory
     }
 
     /**
-     * Sort tuple: answer time, then words before letters, then item key.
+     * Sort tuple: answer time, then words before letters, then item id. cursor() orders its queries the same way.
      *
      * @param  RwkvEvent  $event
-     * @return array{int, int, string}
+     * @return array{int, int, int}
      */
     private function replayPosition(array $event): array
     {
         $kind = $event['key'][0];
 
-        return [$event['at'], self::KIND_ORDER[$kind], $event['item']['card']];
+        return [$event['at'], self::KIND_ORDER[$kind], (int) substr($event['key'], 1)];
     }
 
-    private function eventKey(string $itemKey, int $answeredAt): string
+    private function eventKey(string $kind, int $itemId, int $answeredAt): string
     {
-        return "{$itemKey}@{$answeredAt}";
+        return "{$kind}{$itemId}@{$answeredAt}";
     }
 
     /**
@@ -187,13 +188,11 @@ class ReviewHistory
     {
         $answeredAt = CarbonImmutable::instance($log->reviewed_at);
 
-        $item = $this->wordItem($log->card->uuid, $log->card->deck->uuid, $log->card->deck->language);
-
         return [
-            'key' => $this->eventKey($item['card'], $answeredAt->getTimestamp()),
+            'key' => $this->eventKey('w', $log->card_id, $answeredAt->getTimestamp()),
             'at' => $answeredAt->getTimestamp(),
             'day' => $this->dayNumber($answeredAt),
-            'item' => $item,
+            'item' => $this->wordItem($log->card_id, $log->card->deck_id, $log->card->deck->language),
             'rating' => $log->rating->value,
             'duration_ms' => $log->duration_ms,
         ];
@@ -206,14 +205,11 @@ class ReviewHistory
     {
         $answeredAt = CarbonImmutable::instance($log->reviewed_at);
 
-        $review = $log->scriptReview;
-        $item = $this->letterItem($review->uuid, $review->language_key, $review->item_key);
-
         return [
-            'key' => $this->eventKey($item['card'], $answeredAt->getTimestamp()),
+            'key' => $this->eventKey('s', $log->script_review_id, $answeredAt->getTimestamp()),
             'at' => $answeredAt->getTimestamp(),
             'day' => $this->dayNumber($answeredAt),
-            'item' => $item,
+            'item' => $this->letterItem($log->script_review_id, $log->scriptReview->language_key, $log->scriptReview->item_key),
             'rating' => $log->rating->value,
             'duration_ms' => $log->duration_ms,
         ];

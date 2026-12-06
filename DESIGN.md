@@ -49,7 +49,6 @@ One feedback moment is enough (a reveal). Animate only `transform` / `opacity`, 
 
 ## Changelog
 
-- 2026-12-05: Added cloud sync: a quiet dot + label with Pull / Push arrows in the top bar (only when an origin is set), and Settings → Sync with counts, the origin form and a side-by-side conflict picker.
 - 2026-12-04: Added Chat: a scenario pane and a tutor pane side by side on desktop, switched with two tabs on a phone. Chat joins the top bar; below `sm` the logo hides so the four links and Settings fit at 375px.
 - 2026-12-04: Letters is a reference chart plus the letter quiz. Removed practice words, vowel-mark and form drills, and unlock rules from the web UI and the MCP letter tools.
 - 2026-12-03: Simplified the letter quiz to one "Start quiz" button: every letter once in random order, missed letters repeated until right, then a score. Removed the mode buttons, count pills, scheduler banner and rating buttons from the letter screens.

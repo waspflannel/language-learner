@@ -4,43 +4,54 @@ namespace App\Http\Controllers\Api;
 
 use App\Enums\Rating;
 use App\Http\Controllers\Controller;
-use App\Services\Sync\OriginSync;
+use App\Http\Requests\Api\ReviewRequest;
+use App\Http\Resources\CardResource;
+use App\Models\Card;
+use App\Models\Deck;
+use App\Services\Credits\CreditLedger;
+use App\Services\Review\ReviewScheduler;
+use App\Services\Review\StudyQueue;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 
-/**
- * The always-online phone studies straight against origin: origin picks the card and schedules the answer.
- */
 class StudyController extends Controller
 {
-    public function next(Request $request, OriginSync $sync): JsonResponse
+    /**
+     * The next due card with the interval each rating would give it, like the website's review page.
+     */
+    public function next(Request $request, Deck $deck, StudyQueue $queue, ReviewScheduler $scheduler): JsonResponse
     {
-        $validated = $request->validate(['deck_uuid' => ['required', 'uuid']]);
+        abort_unless($deck->user_id === $request->user()->id, 404);
 
-        return response()->json($sync->nextCard($validated['deck_uuid']));
+        // Catch up first, so items waiting on a fallback interval are rescheduled before we pick the next card.
+        $scheduling = $scheduler->catchUp($request->user());
+        $card = $queue->nextCard($deck);
+
+        return response()->json(['data' => [
+            'card' => $card === null ? null : new CardResource($card->load(['sections' => fn ($query) => $query->oldest()])),
+            'intervals' => $card === null ? null : $scheduler->previewIntervals($card),
+            'counts' => $queue->counts($deck),
+            'scheduling' => $scheduling,
+        ]]);
     }
 
-    public function review(Request $request, OriginSync $sync): JsonResponse
+    /**
+     * Rate a card. Retries with the same idempotency_key replay the first answer (ReplayIdempotentRequest).
+     */
+    public function review(ReviewRequest $request, ReviewScheduler $scheduler, CreditLedger $ledger): JsonResponse
     {
-        $validated = $request->validate([
-            'uuid' => ['required', 'uuid'],
-            'rating' => ['required', Rule::enum(Rating::class)],
-            'duration_ms' => ['nullable', 'integer', 'min:0', 'max:3600000'],
-            'card_uuid' => ['nullable', 'uuid', 'required_without_all:script_review_uuid,language_key'],
-            'script_review_uuid' => ['nullable', 'uuid'],
-            'language_key' => ['nullable', 'string', 'required_with:item_key'],
-            'item_key' => ['nullable', 'string', 'required_with:language_key'],
-        ]);
+        $user = $request->user();
+        $card = Card::query()
+            ->whereHas('deck', fn ($query) => $query->where('user_id', $user->id))
+            ->whereKey($request->validated('card_id'))
+            ->firstOrFail();
 
-        return response()->json($sync->recordReview([
-            'uuid' => (string) $validated['uuid'],
-            'rating' => (int) $validated['rating'],
-            'duration_ms' => isset($validated['duration_ms']) ? (int) $validated['duration_ms'] : null,
-            'card_uuid' => $validated['card_uuid'] ?? null,
-            'script_review_uuid' => $validated['script_review_uuid'] ?? null,
-            'language_key' => $validated['language_key'] ?? null,
-            'item_key' => $validated['item_key'] ?? null,
-        ]));
+        $result = $scheduler->review($card, Rating::from((int) $request->validated('rating')), $request->validated('duration_ms'));
+
+        return response()->json(['data' => [
+            'card' => new CardResource($result['item']),
+            'credits_earned' => $result['credits'],
+            'balance' => $ledger->balance($user),
+        ]]);
     }
 }

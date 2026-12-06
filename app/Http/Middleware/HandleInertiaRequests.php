@@ -2,7 +2,6 @@
 
 namespace App\Http\Middleware;
 
-use App\Services\Sync\ClientSync;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -42,8 +41,6 @@ class HandleInertiaRequests extends Middleware
             'auth' => [
                 'user' => $request->user(),
             ],
-            // Null when sync is off, so the nav hides the sync control and the app behaves as before.
-            'sync' => fn () => app(ClientSync::class)->badge(),
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];
     }

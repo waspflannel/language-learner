@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Settings;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Settings\StudySettingsRequest;
 use App\Services\Review\ReviewScheduler;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -22,11 +23,9 @@ class StudyController extends Controller
         ]);
     }
 
-    public function update(Request $request): RedirectResponse
+    public function update(StudySettingsRequest $request): RedirectResponse
     {
-        $validated = $request->validate([
-            'desired_retention' => ['required', 'numeric', 'between:0.75,0.97'],
-        ]);
+        $validated = $request->validated();
 
         $request->user()->forceFill(['desired_retention' => (float) $validated['desired_retention']])->save();
 

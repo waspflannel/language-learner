@@ -36,8 +36,6 @@ class CreditLedger
         $isWord = $log instanceof ReviewLog;
 
         return $user->creditEntries()->create([
-            // Same uuid as the log: the earn origin recomputes for a pushed review overwrites this one on pull.
-            'uuid' => $log->uuid,
             'review_log_id' => $isWord ? $log->id : null,
             'script_review_log_id' => $isWord ? null : $log->id,
             'amount' => round(self::BASE_CREDITS + $bonus, 2),

@@ -183,11 +183,3 @@ export type ChatSession = Omit<ChatSummary, 'excerpt' | 'message_count'> & {
     scenario: ChatMessage[];
     tutor: ChatMessage[];
 };
-
-/** Nav sync counts from ClientSync::badge(); null when sync is off. */
-export type SyncBadge = {
-    to_push: number;
-    to_pull: number;
-    conflicts: number;
-    last_error: string | null;
-};

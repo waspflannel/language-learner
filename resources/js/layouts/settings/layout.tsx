@@ -8,7 +8,6 @@ import { cn, toUrl } from '@/lib/utils';
 import { edit as editAppearance } from '@/routes/appearance';
 import { edit as editCredits } from '@/routes/credits';
 import { edit as editStudy } from '@/routes/study';
-import { edit as editSync } from '@/routes/sync';
 import type { NavItem } from '@/types';
 
 const sidebarNavItems: NavItem[] = [
@@ -20,11 +19,6 @@ const sidebarNavItems: NavItem[] = [
     {
         title: 'Credits',
         href: editCredits(),
-        icon: null,
-    },
-    {
-        title: 'Sync',
-        href: editSync(),
         icon: null,
     },
     {
@@ -41,7 +35,7 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
         <div className="px-4 py-6">
             <Heading
                 title="Settings"
-                description="Study, credits, sync and appearance"
+                description="Study, credits and appearance"
             />
 
             <div className="flex flex-col lg:flex-row lg:space-x-12">

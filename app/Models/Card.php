@@ -3,21 +3,14 @@
 namespace App\Models;
 
 use App\Enums\CardState;
-use App\Models\Concerns\Syncable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
 
 /**
  * @property int $id
- * @property string $uuid
- * @property int $version
- * @property int $sync_seq
- * @property bool $dirty
- * @property Carbon|null $deleted_at
  * @property int $deck_id
  * @property string $word
  * @property string|null $romanized
@@ -37,14 +30,6 @@ use Illuminate\Support\Carbon;
 #[Fillable(['word', 'romanized', 'translation', 'part_of_speech'])]
 class Card extends Model
 {
-    use SoftDeletes, Syncable;
-
-    /** Origin only sees tombstones, so a deleted card takes its sections with it instead of an FK cascade. */
-    protected static function booted(): void
-    {
-        static::deleting(fn (Card $card) => $card->sections()->get()->each->delete());
-    }
-
     /**
      * New cards start in the New state with no due date.
      *
@@ -67,7 +52,6 @@ class Card extends Model
             'due_at' => 'datetime',
             'last_reviewed_at' => 'datetime',
             'needs_reschedule' => 'boolean',
-            'dirty' => 'boolean',
         ];
     }
 

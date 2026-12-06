@@ -62,14 +62,13 @@ class ReviewScheduler
 
     /**
      * Record an answer: tell the model, then persist the item's new schedule, a review log and the credits it earned.
-     * $logUuid names the log when the answer came from another device (sync push, phone), so a retry is a no-op.
      *
      * @template TItem of Card|ScriptReview
      *
      * @param  TItem  $item
      * @return array{item: TItem, credits: float}
      */
-    public function review(Card|ScriptReview $item, Rating $rating, ?int $durationMs = null, ?\DateTimeInterface $now = null, ?string $logUuid = null): array
+    public function review(Card|ScriptReview $item, Rating $rating, ?int $durationMs = null, ?\DateTimeInterface $now = null): array
     {
         $now = CarbonImmutable::instance($now ?? now());
         $owner = $this->history->ownerOf($item);
@@ -79,7 +78,7 @@ class ReviewScheduler
         $committed = $this->rwkv->commit($owner, $this->history->eventFor($item, $rating, $now, $durationMs));
         $next = $this->nextSchedule($item, $rating, $now, $committed['interval_days'] ?? null);
 
-        $earned = DB::transaction(function () use ($item, $owner, $rating, $now, $stateBefore, $durationMs, $next, $committed, $logUuid) {
+        $earned = DB::transaction(function () use ($item, $owner, $rating, $now, $stateBefore, $durationMs, $next, $committed) {
             $item->forceFill([
                 ...$next,
                 'last_reviewed_at' => $now,
@@ -88,7 +87,6 @@ class ReviewScheduler
             ])->save();
 
             $log = $item->reviewLogs()->create([
-                'uuid' => $logUuid,
                 'rating' => $rating,
                 'state_before' => $stateBefore,
                 'due_after' => $next['due_at'],
@@ -102,31 +100,6 @@ class ReviewScheduler
         });
 
         return ['item' => $item->refresh(), 'credits' => $earned->amount];
-    }
-
-    /**
-     * Record an answer older than the newest one already logged, without telling the model or moving the item's
-     * schedule. Committing it would make the sidecar replay the whole history now; it replays the merged history
-     * once on its next cursor check instead.
-     */
-    public function recordPastAnswer(Card|ScriptReview $item, Rating $rating, ?int $durationMs, CarbonImmutable $answeredAt, string $logUuid): void
-    {
-        $owner = $this->history->ownerOf($item);
-        $durationMs = $durationMs === null ? null : min(max($durationMs, 0), self::MAX_DURATION_MS);
-
-        DB::transaction(function () use ($item, $owner, $rating, $durationMs, $answeredAt, $logUuid) {
-            $log = $item->reviewLogs()->create([
-                'uuid' => $logUuid,
-                'rating' => $rating,
-                'state_before' => $item->state,
-                'due_after' => $item->due_at ?? $answeredAt,
-                'reviewed_at' => $answeredAt,
-                'duration_ms' => $durationMs,
-                'recall_before' => null,
-            ]);
-
-            $this->credits->earn($owner, $log);
-        });
     }
 
     /**

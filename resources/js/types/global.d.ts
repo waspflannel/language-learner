@@ -1,5 +1,4 @@
 import type { Auth } from '@/types/auth';
-import type { SyncBadge } from '@/types/models';
 
 declare module 'react' {
     interface InputHTMLAttributes<T> {
@@ -13,7 +12,6 @@ declare module '@inertiajs/core' {
             name: string;
             auth: Auth;
             sidebarOpen: boolean;
-            sync: SyncBadge | null;
             [key: string]: unknown;
         };
     }
