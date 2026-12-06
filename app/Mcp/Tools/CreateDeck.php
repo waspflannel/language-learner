@@ -8,7 +8,7 @@ use Laravel\Mcp\Response;
 use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Tool;
 
-#[Description('Create a new deck. `language` is the language being learned (e.g. "Japanese", "Spanish"); it drives which AI sections are available for its cards.')]
+#[Description('Create a new deck. `language` is the language being learned (e.g. "Japanese", "Spanish"); it drives how AI guides, passages and chat are written for it.')]
 class CreateDeck extends Tool
 {
     use InteractsWithOwnedRecords;

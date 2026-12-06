@@ -43,12 +43,6 @@ export type GeneratedSection = {
     updated_at: string;
 };
 
-/** A section the user can generate for a card (from the language registry). */
-export type SectionType = {
-    key: string;
-    label: string;
-};
-
 export type LetterForms = {
     isolated: string;
     initial: string;

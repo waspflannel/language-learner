@@ -8,52 +8,70 @@ use App\Models\GeneratedSection;
 use LogicException;
 
 /**
- * Asks Claude for one section of a card and stores it.
+ * Asks Claude for a card's Learn more guide (one structured reference guide
+ * for the word) and caches it as the card's `guide` section row.
  *
- * Every section is a list of render blocks (table / list / text / pairs) so a
- * single React component and a single markdown renderer cover all of them.
- * Claude is constrained to the block JSON schema via structured outputs, and
- * the shape is re-checked here before anything is saved.
+ * The guide is a list of render blocks (table / list / text / pairs) so one
+ * React component and one markdown renderer cover it. Claude is constrained to
+ * the block JSON schema via structured outputs, and the shape is re-checked
+ * here before anything is saved.
  */
-class SectionGenerator
+class GuideGenerator
 {
+    public const TYPE = 'guide';
+
+    private const KINDS = ['table', 'list', 'text', 'pairs'];
+
+    /** The guide's shape for every language; LanguageRegistry adds the per-language details. */
+    private const STRUCTURE = <<<'TEXT'
+        Write a structured linguistic reference guide for this word.
+
+        First, identify the word's primary part of speech (verb, noun or adjective; use the card's part of speech when given). Write ONLY the grammar sections for that part of speech, then the universal sections. For any other part of speech, skip the grammar sections.
+
+        Grammar sections:
+        - Verb: one table per main tense/mood the language uses (title each, e.g. "Present", "Past"), one row per grammatical person, columns "Pronoun", ":language", "Transliteration", "Meaning". Then the imperative/command forms. Add a short text block for irregularities only if there are any.
+        - Noun: a table of number forms (singular, plus dual/plural or other forms the language uses) with columns "Form", ":language", "Transliteration", "Notes"; then grammatical gender and the opposite-gender equivalent (for people, professions, animals) if the language has gender.
+        - Adjective: a table of agreement forms (gender/number) with columns "Form", ":language", "Transliteration", if the language inflects adjectives; then the comparative/superlative if it has them.
+        Leave out the "Transliteration" column for Latin-script languages. Skip any form the language does not have.
+
+        Universal sections, always, in this order:
+        1. Root or word family: the root when the language has one, otherwise word family/etymology, then a list of 4-5 common related words.
+        2. Example sentences: a list of 4 natural, everyday sentences using the word.
+        3. Usage notes: 1-3 short text blocks on register, dialect or regional differences, common idioms and subtle shifts in meaning.
+
+        Give every block a short title naming its section. List items: target = the target-language text, romanized = transliteration (empty string for Latin-script languages), translation = English, note = short note or empty string.
+        TEXT;
+
     public function __construct(
         private LanguageRegistry $registry,
         private ClaudeJsonClient $claude,
     ) {}
 
     /**
-     * Generate (or regenerate, overwriting) one section; persists and returns it.
+     * Generate (or regenerate, overwriting) the card's guide; persists and returns it.
      *
      * @throws GenerationException with a user-friendly message
      */
-    public function generate(Card $card, string $type): GeneratedSection
+    public function generate(Card $card): GeneratedSection
     {
-        if (! $this->claude->isConfigured()) {
-            throw new GenerationException('Add ANTHROPIC_API_KEY to .env to generate sections.');
-        }
-
-        $prompt = $this->registry->promptFor($card, $type);
-        if ($prompt === null) {
-            throw new GenerationException('That section isn\'t available for this card.');
-        }
+        $prompt = $this->registry->guidePromptFor($card);
 
         $result = $this->claude->complete(
             $this->systemPrompt($prompt),
-            $this->cardDetails($card)."\n\nSection: {$prompt['label']}\n{$prompt['instructions']}",
-            $this->schemaFor($prompt['kinds']),
+            $this->cardDetails($card)."\n\n".str_replace(':language', $prompt['language'], self::STRUCTURE)."\n\nFor {$prompt['language']}: {$prompt['guide']}",
+            $this->schema(),
         );
-        $blocks = $this->blocksFrom($result['data'], $prompt['kinds']);
+        $blocks = $this->blocksFrom($result['data']);
 
-        return $card->sections()->updateOrCreate(['type' => $type], [
+        return $card->sections()->updateOrCreate(['type' => self::TYPE], [
             'content' => ['blocks' => $blocks],
-            'rendered' => $this->renderMarkdown($prompt['label'], $blocks),
+            'rendered' => $this->renderMarkdown($blocks),
             'model' => $result['model'],
         ]);
     }
 
     /**
-     * @param  array{label: string, kinds: list<string>, instructions: string, language: string, guidance: string}  $prompt
+     * @param  array{language: string, guidance: string, guide: string}  $prompt
      */
     private function systemPrompt(array $prompt): string
     {
@@ -77,10 +95,9 @@ class SectionGenerator
      * Make sure the returned blocks are renderable.
      *
      * @param  array<string, mixed>  $data
-     * @param  list<string>  $kinds
      * @return list<array<string, mixed>>
      */
-    private function blocksFrom(array $data, array $kinds): array
+    private function blocksFrom(array $data): array
     {
         $blocks = $data['blocks'] ?? null;
 
@@ -88,7 +105,7 @@ class SectionGenerator
             throw new GenerationException('The AI returned something unexpected. Try regenerating.');
         }
         foreach ($blocks as $block) {
-            if (! $this->isValidBlock($block, $kinds)) {
+            if (! $this->isValidBlock($block)) {
                 throw new GenerationException('The AI returned something unexpected. Try regenerating.');
             }
         }
@@ -96,12 +113,9 @@ class SectionGenerator
         return $blocks;
     }
 
-    /**
-     * @param  list<string>  $kinds
-     */
-    private function isValidBlock(mixed $block, array $kinds): bool
+    private function isValidBlock(mixed $block): bool
     {
-        if (! is_array($block) || ! in_array($block['kind'] ?? null, $kinds, true) || ! is_string($block['title'] ?? null)) {
+        if (! is_array($block) || ! in_array($block['kind'] ?? null, self::KINDS, true) || ! is_string($block['title'] ?? null)) {
             return false;
         }
 
@@ -114,7 +128,6 @@ class SectionGenerator
                 && collect($rows)->every(fn ($row) => $this->isStringList($row)),
             'list' => $this->isListOf($block['items'] ?? null, ['target', 'romanized', 'translation', 'note']),
             'pairs' => $this->isListOf($block['items'] ?? null, ['label', 'value']),
-            default => false,
         };
     }
 
@@ -134,12 +147,11 @@ class SectionGenerator
     }
 
     /**
-     * JSON schema for {"blocks": [...]} limited to the section's block kinds.
+     * JSON schema for {"blocks": [...]}.
      *
-     * @param  list<string>  $kinds
      * @return array<string, mixed>
      */
-    private function schemaFor(array $kinds): array
+    private function schema(): array
     {
         $string = ['type' => 'string'];
         $object = ClaudeJsonClient::object(...);
@@ -173,7 +185,7 @@ class SectionGenerator
         return $object([
             'blocks' => [
                 'type' => 'array',
-                'items' => ['anyOf' => array_values(array_intersect_key($blockSchemas, array_flip($kinds)))],
+                'items' => ['anyOf' => array_values($blockSchemas)],
             ],
         ]);
     }
@@ -183,13 +195,13 @@ class SectionGenerator
      *
      * @param  list<array<string, mixed>>  $blocks
      */
-    private function renderMarkdown(string $label, array $blocks): string
+    private function renderMarkdown(array $blocks): string
     {
-        $parts = ["## {$label}"];
+        $parts = [];
 
         foreach ($blocks as $block) {
             if ($block['title'] !== '') {
-                $parts[] = "### {$block['title']}";
+                $parts[] = "## {$block['title']}";
             }
 
             $parts[] = match ($block['kind']) {

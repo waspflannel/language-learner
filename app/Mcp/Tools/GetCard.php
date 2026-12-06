@@ -2,7 +2,6 @@
 
 namespace App\Mcp\Tools;
 
-use App\Services\Generation\LanguageRegistry;
 use App\Services\Review\ReviewScheduler;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Mcp\Request;
@@ -12,12 +11,12 @@ use Laravel\Mcp\Server\Tool;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 #[IsReadOnly]
-#[Description('Get one card in full: fields, RWKV scheduling state, next intervals per rating, any generated AI sections (rendered text), and the section types that can be generated for it.')]
+#[Description('Get one card in full: fields, RWKV scheduling state, next intervals per rating, and its AI reference guide as markdown (null until generate-guide is run).')]
 class GetCard extends Tool
 {
     use InteractsWithOwnedRecords;
 
-    public function handle(Request $request, LanguageRegistry $registry, ReviewScheduler $scheduler): Response
+    public function handle(Request $request, ReviewScheduler $scheduler): Response
     {
         $data = $request->validate(['card_id' => ['required', 'integer']]);
 
@@ -32,8 +31,7 @@ class GetCard extends Tool
             'needs_reschedule' => $card->needs_reschedule,
             'last_reviewed_at' => $card->last_reviewed_at?->toIso8601String(),
             'intervals' => $scheduler->previewIntervals($card),
-            'sections' => $card->sections()->get()->mapWithKeys(fn ($s) => [$s->type => $s->rendered])->all(),
-            'available_section_types' => $registry->sectionTypesFor($card),
+            'guide' => $card->guide?->rendered,
         ]);
     }
 

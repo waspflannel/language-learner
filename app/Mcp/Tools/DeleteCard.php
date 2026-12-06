@@ -10,7 +10,7 @@ use Laravel\Mcp\Server\Tool;
 use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 
 #[IsDestructive]
-#[Description('Permanently delete a card, including its review history and generated sections.')]
+#[Description('Permanently delete a card, including its review history and AI guide.')]
 class DeleteCard extends Tool
 {
     use InteractsWithOwnedRecords;

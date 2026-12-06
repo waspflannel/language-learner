@@ -19,7 +19,6 @@ import type {
     GeneratedSection,
     Rating,
     SchedulingStatus,
-    SectionType,
 } from '@/types/models';
 
 type Counts = { new: number; learning: number; review: number };
@@ -32,8 +31,7 @@ type Props = {
     card: Card | null;
     counts: Counts;
     intervals: Record<Rating, string> | null;
-    sections: GeneratedSection[];
-    sectionTypes: SectionType[];
+    guide: GeneratedSection | null;
     aiEnabled: boolean;
     mode: StudyMode;
     practice: boolean;
@@ -47,8 +45,7 @@ export default function ReviewShow({
     card,
     counts,
     intervals,
-    sections,
-    sectionTypes,
+    guide,
     aiEnabled,
     mode,
     practice,
@@ -83,8 +80,7 @@ export default function ReviewShow({
                         mode={mode}
                         practice={practice}
                         intervals={intervals}
-                        sections={sections}
-                        sectionTypes={sectionTypes}
+                        guide={guide}
                         aiEnabled={aiEnabled}
                     />
                 ) : (
@@ -144,16 +140,14 @@ function Flashcard({
     mode,
     practice,
     intervals,
-    sections,
-    sectionTypes,
+    guide,
     aiEnabled,
 }: {
     card: Card;
     mode: StudyMode;
     practice: boolean;
     intervals: Record<Rating, string>;
-    sections: GeneratedSection[];
-    sectionTypes: SectionType[];
+    guide: GeneratedSection | null;
     aiEnabled: boolean;
 }) {
     const [revealed, setRevealed] = useState(false);
@@ -273,12 +267,7 @@ function Flashcard({
 
             {/* Below the rating buttons so rating stays one tap after reveal. */}
             {revealed && (
-                <LearnMore
-                    card={card}
-                    sections={sections}
-                    sectionTypes={sectionTypes}
-                    aiEnabled={aiEnabled}
-                />
+                <LearnMore card={card} guide={guide} aiEnabled={aiEnabled} />
             )}
         </div>
     );

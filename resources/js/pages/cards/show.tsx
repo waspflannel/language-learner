@@ -5,19 +5,17 @@ import { TargetText } from '@/components/target-text';
 import { Button } from '@/components/ui/button';
 import { edit } from '@/routes/cards';
 import { show as showDeck } from '@/routes/decks';
-import type { Card, Deck, GeneratedSection, SectionType } from '@/types/models';
+import type { Card, Deck, GeneratedSection } from '@/types/models';
 
 export default function CardShow({
     card,
     deck,
-    sections,
-    sectionTypes,
+    guide,
     aiEnabled,
 }: {
     card: Card;
     deck: Deck;
-    sections: GeneratedSection[];
-    sectionTypes: SectionType[];
+    guide: GeneratedSection | null;
     aiEnabled: boolean;
 }) {
     return (
@@ -60,12 +58,7 @@ export default function CardShow({
                     <p className="text-2xl font-bold">{card.translation}</p>
                 </section>
 
-                <LearnMore
-                    card={card}
-                    sections={sections}
-                    sectionTypes={sectionTypes}
-                    aiEnabled={aiEnabled}
-                />
+                <LearnMore card={card} guide={guide} aiEnabled={aiEnabled} />
             </div>
         </>
     );

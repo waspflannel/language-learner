@@ -3,10 +3,12 @@
 namespace App\Models;
 
 use App\Enums\CardState;
+use App\Services\Generation\GuideGenerator;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
 
 /**
@@ -69,6 +71,16 @@ class Card extends Model
     public function sections(): HasMany
     {
         return $this->hasMany(GeneratedSection::class);
+    }
+
+    /**
+     * The cached Learn more guide. Older per-type section rows stay in the table but are no longer shown.
+     *
+     * @return HasOne<GeneratedSection, $this>
+     */
+    public function guide(): HasOne
+    {
+        return $this->hasOne(GeneratedSection::class)->where('type', GuideGenerator::TYPE);
     }
 
     /**

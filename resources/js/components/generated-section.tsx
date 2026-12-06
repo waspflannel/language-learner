@@ -1,7 +1,7 @@
 import { TargetText } from '@/components/target-text';
 import type { GeneratedSection } from '@/types/models';
 
-// The block shapes App\Services\Generation\SectionGenerator validates and saves.
+// The block shapes App\Services\Generation\GuideGenerator validates and saves.
 type Block =
     | { kind: 'table'; title: string; columns: string[]; rows: string[][] }
     | {
@@ -22,7 +22,7 @@ type Block =
       };
 
 /**
- * Renders any generated section. Target-script fields (list targets, table
+ * Renders the Learn more guide as one document. Target-script fields (list targets, table
  * cells) get dir="auto" so Arabic reads right-to-left inside them. English
  * prose stays in normal LTR flow and the browser's bidi algorithm handles
  * Arabic words embedded in it; dir="auto" there would flip a sentence that
@@ -40,13 +40,13 @@ export function GeneratedSectionView({
     }
 
     return (
-        <div className="space-y-5">
+        <div className="space-y-6">
             {blocks.map((block, index) => (
                 <div key={index} className="space-y-2">
                     {block.title && (
-                        <h4 className="font-display text-lg font-bold">
+                        <h3 className="font-display text-xl font-bold">
                             {block.title}
-                        </h4>
+                        </h3>
                     )}
                     <BlockBody block={block} />
                 </div>
@@ -61,10 +61,10 @@ function BlockBody({ block }: { block: Block }) {
             return <TableBlock columns={block.columns} rows={block.rows} />;
         case 'list':
             return (
-                <ul className="divide-y-2 divide-ink/15 overflow-hidden rounded-2xl border-[3px] border-ink bg-card">
+                <ul className="divide-y divide-border">
                     {block.items.map((item, index) => (
-                        <li key={index} className="space-y-0.5 px-4 py-3">
-                            <TargetText as="p" className="text-2xl">
+                        <li key={index} className="space-y-0.5 py-3 first:pt-0">
+                            <TargetText as="p" className="text-xl">
                                 {item.target}
                             </TargetText>
                             {item.romanized && (
@@ -100,7 +100,7 @@ function BlockBody({ block }: { block: Block }) {
                             <dt className="pt-1 text-sm font-bold text-muted-foreground">
                                 {item.label}
                             </dt>
-                            <dd className="rounded-xl border-2 border-ink/20 bg-muted/40 px-3 py-1 target-text text-lg">
+                            <dd dir="auto" className="target-text text-lg">
                                 {item.value}
                             </dd>
                         </div>
@@ -118,15 +118,16 @@ function TableBlock({
     rows: string[][];
 }) {
     return (
-        <div className="overflow-x-auto rounded-2xl border-[3px] border-ink bg-card">
-            <table className="w-full border-collapse text-left">
-                <thead className="bg-sunny text-ink">
+        // Wide tables scroll sideways on a phone instead of squashing the cells.
+        <div className="-mx-5 overflow-x-auto px-5 sm:mx-0 sm:px-0">
+            <table className="w-full border-collapse text-left text-sm sm:text-base">
+                <thead className="text-muted-foreground">
                     <tr>
                         {columns.map((column, index) => (
                             <th
                                 key={index}
                                 dir="auto"
-                                className="border-b-[3px] border-ink px-3 py-2 text-sm font-extrabold whitespace-nowrap"
+                                className="border-b border-border px-3 py-2 text-sm font-bold whitespace-nowrap first:pl-0"
                             >
                                 {column}
                             </th>
@@ -137,7 +138,7 @@ function TableBlock({
                     {rows.map((row, rowIndex) => (
                         <tr
                             key={rowIndex}
-                            className="border-t-2 border-ink/15 first:border-t-0"
+                            className="border-t border-border/60 first:border-t-0"
                         >
                             {row.map((cell, cellIndex) =>
                                 cellIndex === 0 ? (
@@ -145,7 +146,7 @@ function TableBlock({
                                         key={cellIndex}
                                         scope="row"
                                         dir="auto"
-                                        className="px-3 py-2 font-bold whitespace-nowrap text-muted-foreground"
+                                        className="py-2 pr-3 font-bold whitespace-nowrap text-muted-foreground"
                                     >
                                         {cell}
                                     </th>
@@ -153,7 +154,7 @@ function TableBlock({
                                     <TargetText
                                         key={cellIndex}
                                         as="td"
-                                        className="px-3 py-2 text-lg"
+                                        className="px-3 py-2 text-lg whitespace-nowrap"
                                     >
                                         {cell}
                                     </TargetText>

@@ -35,7 +35,7 @@ class CardController extends Controller
     {
         abort_unless($card->deck->user_id === $request->user()->id, 404);
 
-        return new CardResource($card->load(['sections' => fn ($query) => $query->oldest()]));
+        return new CardResource($card->load('guide'));
     }
 
     public function update(CardRequest $request, Card $card): CardResource
