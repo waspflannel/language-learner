@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers;
 
-use App\Enums\CardState;
 use App\Enums\Rating;
+use App\Enums\StudyMode;
 use App\Models\Card;
 use App\Models\Deck;
 use App\Services\Generation\ClaudeJsonClient;
@@ -26,24 +26,25 @@ class ReviewController extends Controller
         $scheduling = $scheduler->catchUp($request->user());
         // Pin the shown card until it is rated: a Learn more generate redirects back here, and a
         // learning card coming due meanwhile must not replace the revealed one. The pin is per mode so a
-        // Study-more card never carries over into normal study.
-        $more = $request->boolean('more');
-        $key = "review.card.{$deck->id}".($more ? '.more' : '');
-        $card = $deck->cards()->whereKey(session($key))->first() ?? $queue->nextCard($deck, $more);
+        // Study-more or Learn-new card never carries over into normal study.
+        $mode = StudyMode::fromFlags($request->boolean('more'), $request->boolean('new'));
+        $key = "review.card.{$deck->id}.{$mode->value}";
+        $card = $deck->cards()->whereKey(session($key))->first() ?? $queue->nextCard($deck, $mode);
         session([$key => $card?->id]);
 
         return Inertia::render('review/show', [
             'scheduling' => $scheduling,
             'deck' => $deck,
             'card' => $card,
-            'counts' => $queue->counts($deck),
+            'counts' => $queue->counts($deck, $mode),
             'intervals' => $card ? $scheduler->previewIntervals($card) : null,
             'sections' => $card ? $card->sections()->oldest()->get() : [],
             'sectionTypes' => $card ? $registry->sectionTypeOptionsFor($card) : [],
             'aiEnabled' => $claude->isConfigured(),
-            'more' => $more,
-            'practice' => $more && $card !== null && ! $queue->isDue($card),
-            'hasCards' => $deck->cards()->where('state', '!=', CardState::New)->exists(),
+            'mode' => $mode->value,
+            'practice' => $mode === StudyMode::More && $card !== null && ! $queue->isDue($card),
+            'hasSeenCards' => $queue->hasSeenCards($deck),
+            'hasNewCards' => $queue->hasNewCards($deck),
         ]);
     }
 
@@ -56,10 +57,12 @@ class ReviewController extends Controller
             'reps' => ['required', 'integer'],
             'duration_ms' => ['nullable', 'integer', 'min:0', 'max:3600000'],
             'more' => ['boolean'],
+            'new' => ['boolean'],
         ]);
 
-        session()->forget(["review.card.{$card->deck_id}", "review.card.{$card->deck_id}.more"]);
-        $back = to_route('review.show', [$card->deck_id, 'more' => $request->boolean('more') ?: null]);
+        $mode = StudyMode::fromFlags($request->boolean('more'), $request->boolean('new'));
+        session()->forget(array_map(fn (StudyMode $each) => "review.card.{$card->deck_id}.{$each->value}", StudyMode::cases()));
+        $back = to_route('review.show', [$card->deck_id, $mode->value => $mode === StudyMode::Due ? null : 1]);
 
         // The card moved on since the page was rendered (double submit, stale tab): don't rate it twice.
         // ponytail: check-then-write, not atomic; fine for one user, use a conditional UPDATE on reps if requests ever run in parallel.
@@ -67,7 +70,7 @@ class ReviewController extends Controller
             return $back;
         }
 
-        $review = $queue->review($card, Rating::from((int) $validated['rating']), $validated['duration_ms'] ?? null, $request->boolean('more'));
+        $review = $queue->review($card, Rating::from((int) $validated['rating']), $validated['duration_ms'] ?? null, $mode);
         if ($review !== null && $review['credits'] > 0) {
             Inertia::flash('creditsEarned', $review['credits']);
         }

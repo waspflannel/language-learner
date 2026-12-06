@@ -3,6 +3,7 @@
 namespace App\Mcp\Tools;
 
 use App\Enums\Rating;
+use App\Enums\StudyMode;
 use App\Services\Review\StudyQueue;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Mcp\Request;
@@ -39,7 +40,7 @@ class SubmitReview extends Tool
         }
 
         // MCP has no done screen to opt in from, so a seen card that isn't due is always extra practice: rated, no credits.
-        $review = $queue->review($card, $rating, $data['duration_ms'] ?? null, more: true);
+        $review = $queue->review($card, $rating, $data['duration_ms'] ?? null, StudyMode::More);
         if ($review === null) {
             return Response::error("Card {$data['card_id']} is new and today's new-card limit is used up.");
         }
